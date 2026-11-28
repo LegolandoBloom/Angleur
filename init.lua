@@ -833,6 +833,10 @@ function Angleur_EventLoader(self, event, unit, ...)
         Angleur_Unload()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ClearOverrideBindings(self)
+        Angleur_TempCVarHandler:Release("autoLootDefault")
+        if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Release("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
+        if ang.gameVersion == 4 then Angleur_TempCVarHandler:Release("SoftTargetInteractArc") end
+        Angleur_TempCVars_ToggleUltraFocusAudio(false, "Cast/Reel")
         if ang.gameVersion == 1 or ang.gameVersion == 2 then
             Angleur_ToyBoxOverlay_Deactivate()
         end
