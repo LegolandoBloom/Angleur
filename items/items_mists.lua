@@ -26,7 +26,7 @@ function mistsItems:AdjustCloseButton(extraItemsFrame)
 end
 
 
-
+-- _____ PORT TO LIB _____
 
 
 local baitPossibilities = {
@@ -110,6 +110,56 @@ local function requestLoad_Bait()
     end
 end
 
+function AngleurItems_GetBestApplicableBait()
+    AngleurItems_RefreshOwnedItems()
+    local ownedBait = AngleurItems.ownedBait
+    if next(ownedBait) == nil then return end
+    local playerChosenBaitID = AngleurConfig.chosenBaitID
+    if playerChosenBaitID and playerChosenBaitID ~= 0 and ownedBait[playerChosenBaitID] then
+        local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", playerChosenBaitID)
+        if itemTable then
+            Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": player chosen bait is applicable. Activating.")
+            return itemTable.name, itemTable.icon
+        else
+            print("AngleurItems_GetBestApplicableBait: Unexpected Error")
+            return
+        end
+    end
+    for itemID, priority in pairs(ownedBait) do
+        if priority == 1 then
+            local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", itemID)
+            if itemTable then
+                Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait. Activating the next best option.")
+                return itemTable.name, itemTable.icon
+            else
+                print("AngleurItems_GetBestApplicableBait: Unexpected Error")
+                return
+            end
+        end
+    end
+    Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait, or any next best option. Deactivating bait.")
+end
+
+
+function AngleurItems_SetupBaitDropdown(parent)
+    AngleurItems_RefreshOwnedItems()
+    parent.dropDown = LUI.SetupGenericBlizzMenuDropdown(parent, AngleurConfig, "chosenBaitID", "Bait", "bait improvement test", baitDD_ElementTable, function()
+        -- is selected
+    end, function()
+        -- set selected
+    end, function(self, button, down)
+        -- onClick
+    end)
+    parent.dropDown:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
+    if not AngleurConfig.baitEnabled then 
+        parent.dropDown:Hide()
+    end
+end
+-- _______________________
+
+
+
+--______________________________ DON'T PORT TO A LIBRARY _____________________________________
 function Angleur_LoadItems()
     GetTimePreciseSec()
     requestLoad_Bait()
@@ -147,9 +197,14 @@ function AngleurItems_CheckBaitEnchant()
     if gameVersion == 1 then
         baitEnchantSlot = RETAIL_ROD_SLOT
     end
-    -- local enchantInfo = C_PaperDollInfo.GetTemporaryEnchantmentInfo(baitEnchantSlot)
-    -- local enchantID = Angleur_ScrubSecret(enchantInfo.enchantID)
-    local _, _, _, enchantID = GetWeaponEnchantInfo()
+    local enchantID
+    if gameVersion == 1 or gameVersion == 4 then
+        local enchantInfo = C_PaperDollInfo.GetTemporaryEnchantmentInfo(baitEnchantSlot)
+        enchantID = Angleur_ScrubSecret(enchantInfo.enchantID)
+    else
+        local _, _, _, id = GetWeaponEnchantInfo()
+        enchantID = id
+    end
     if enchantID then
         if CheckTableSpell(baitEnchantIDTable, enchantID) then
             AngleurItems.baitApplied = true
@@ -160,82 +215,21 @@ function AngleurItems_CheckBaitEnchant()
         AngleurItems.baitApplied = false
     end
 end
+--____________________________________________________________________________________________
 
 
 
-function AngleurItems_GetBestApplicableBait()
+
+
+function AngleurItems_UpdateBaitDD()
     AngleurItems_RefreshOwnedItems()
-    local ownedBait = AngleurItems.ownedBait
-    if next(ownedBait) == nil then return end
-    local playerChosenBaitID = AngleurConfig.chosenBaitID
-    if playerChosenBaitID and playerChosenBaitID ~= 0 and ownedBait[playerChosenBaitID] then
-        local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", playerChosenBaitID)
-        if itemTable then
-            Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": player chosen bait is applicable. Activating.")
-            return itemTable.name, itemTable.icon
-        else
-            print("AngleurItems_GetBestApplicableBait: Unexpected Error")
-            return
-        end
-    end
-    for itemID, priority in pairs(ownedBait) do
-        if priority == 1 then
-            local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", itemID)
-            if itemTable then
-                Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait. Activating the next best option.")
-                return itemTable.name, itemTable.icon
-            else
-                print("AngleurItems_GetBestApplicableBait: Unexpected Error")
-                return
-            end
-        end
-    end
-    Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait, or any next best option. Deactivating bait.")
+    Angleur.configPanel.tab1.contents.baitEnable.dropDown:RefreshElements(baitDD_ElementTable)
 end
 
 
-function AngleurItems_SetupBaitDropdown(parent)
-    AngleurItems_RefreshOwnedItems()
-    parent.dropDown = LUI.SetupGenericBlizzMenuDropdown(parent, AngleurConfig, "chosenBaitID", "Bait", "bait improvement test", baitDD_ElementTable, function()
-        print("is selected")
-    end, function()
-        print("set selected")
-    end, function(self, button, down)
-        print(button, down)
-        if button == "LeftButton" and down == true then
-            AngleurItems_RefreshOwnedItems()
-            parent.dropDown:RefreshElements(baitDD_ElementTable)
-            print("baitDD_ElementTable")
-            DevTools_Dump(baitDD_ElementTable)
-        end
-    end)
-    parent.dropDown:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
-    if not AngleurConfig.baitEnabled then 
-        parent.dropDown:Hide()
-    end
-
-
-    
-    SLASH_ITEMLOADERTEST1 = "/iloader"
-    SlashCmdList["ITEMLOADERTEST"] = function()
-        -- AngleurItems_RefreshOwnedItems()
-        -- parent.dropDown:RefreshElements(AngleurItems.ownedBait)
-        itemLoader:PrintAll()
-        -- print("\n\n")
-        -- print("Possibility Table:")
-        -- for i, v in ipairs(baitPossibilities) do
-        --     print(i)
-        --     DevTools_Dump(v)
-        -- end
-        -- print("\n\n")
-        -- print("Owned Table:")
-        -- DevTools_Dump(AngleurItems.ownedBait)
-    end
-
+SLASH_BITEMLOADERTEST1 = "/itesty"
+SlashCmdList["BITEMLOADERTEST"] = function()
+    AngleurItems_SetupBaitDropdown(Angleur.configPanel.tab1.contents.baitEnable)
 end
 
 
-    SLASH_BITEMLOADERTEST1 = "/itesty"
-    SlashCmdList["BITEMLOADERTEST"] = function()
-        AngleurItems_SetupBaitDropdown(Angleur.configPanel.tab1.contents.baitEnable)
-    end

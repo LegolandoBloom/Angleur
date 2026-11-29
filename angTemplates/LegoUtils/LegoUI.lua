@@ -3,15 +3,16 @@ if LegolandoUtil.UI then return end
 
 LegolandoUtil.UI = {}
 
-local LUI = LegolandoUtil.UI
+local LU = LegolandoUtil
+local LUI = LU.UI
 
 function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, title, defaultText, elementTable, isSelectedCallback, setSelectedCallback, onClickCallback)
     if not savedVarTable or not reference then
-        print("LUI.SetupGenericDropdown: Table or reference missing")
+        LU.RaiseError("LUI.SetupGenericDropdown: Table or reference missing")
         return
     end
     if not elementTable then
-        print("LUI.SetupGenericDropdown: Element table missing")
+        LU.RaiseError("LUI.SetupGenericDropdown: Element table missing")
         return
     end
     
@@ -33,19 +34,14 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
     dropdown.elementTable = elementTable
     local function BlizzMenuDD_GeneratorFunction(dd, rootDescription)
         if not dd.elementTable or next(dd.elementTable) == nil then return end
-        print("Generator function called", #(dd.elementTable))
-        print("Element Table")
-        DevTools_Dump(dd.elementTable)
-        print("done")
+        dd:drint("Generator function called.")
+        dd:drint("Length of Element Table:", #(dd.elementTable))
+        dd:drint("Element Table:")
+        dd:ddump(dd.elementTable)
         rootDescription:CreateTitle(title)
         for index = 1, #(dd.elementTable) do
-            print("index:", index)
+            dd:drint("index:", index)
             local elementdescription = rootDescription:CreateRadio(dd.elementTable[index], BlizzMenuDD_IsSelected, BlizzMenuDD_SetSelected, index)
-            elementdescription:SetOnEnter(function()
-                print("hai")
-            end)
-            elementdescription:AddInitializer(function(button, description, menu)
-            end);
         end
     end
 
@@ -53,15 +49,31 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
     dropdown:SetupMenu(BlizzMenuDD_GeneratorFunction)
 
     function dropdown:RefreshElements(newElementTable)
-        print("Refreshing Elements")
-        dropdown.elementTable = newElementTable
-        dropdown:SetupMenu(BlizzMenuDD_GeneratorFunction)
+        if not newElementTable or next(newElementTable) == nil then LU.RaiseError("LegoUI RefreshElements: newElementTable invalid") end
+        self:drint("Refreshing Elements, new table:")
+        self:ddump(newElementTable)
+        self.elementTable = newElementTable
+        self:SetupMenu(BlizzMenuDD_GeneratorFunction)
     end
 
     if onClickCallback then
         dropdown:RegisterForClicks("AnyUp", "AnyDown")
-        dropdown:HookScript("PreClick", onClickCallback)
+        dropdown:HookScript("OnClick", onClickCallback)
     end
-    
+
+
+    function dropdown:ddump(tbl)
+        if not self.debug then return end
+        DevTools_Dump(tbl)
+    end
+    function dropdown:drint(...)
+        if not self.debug then return end
+        print(...)
+    end
+
+    function dropdown:Debug()
+        self.debug = true
+    end
+
     return dropdown
 end

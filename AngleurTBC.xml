@@ -94,6 +94,7 @@
                         if AngleurCharacter.sleeping == true then
                             self.wakeUpButton:Show()
                         end
+                        AngleurItems_UpdateBaitDD()
                     </OnShow>
                 </Scripts>
                 <Layers>

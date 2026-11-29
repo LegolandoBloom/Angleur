@@ -153,6 +153,11 @@ function LU.SimplifyFloat(number, desiredDecimalPlaces)
 end
 
 
+function LU.RaiseError(message)
+    if not message then return end
+    geterrorhandler()(message)
+end
+
 function LU.TableToString(tbl)
     local tableToString = ""
     for i, v in pairs(tbl) do
