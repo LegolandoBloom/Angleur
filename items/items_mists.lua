@@ -75,7 +75,7 @@ function AngleurItems_SetupBaitDropdown(parent)
     }
     itemDDWithLoader = L_IDWL.SetupItemDDWithLoader(baitPossibilities, dropDownSetupTable)
     parent.dropDown = itemDDWithLoader
-    itemDDWithLoader:SetParent()
+    itemDDWithLoader:SetParent(parent)
     itemDDWithLoader:ClearAllPoints()
     itemDDWithLoader:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
     if not AngleurConfig.baitEnabled then 
