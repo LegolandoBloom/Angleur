@@ -3,7 +3,7 @@ local T = Angleur_Translate
 local LU = LegolandoUtil
 local LI = LU.Item
 local LUI = LU.UI
-
+local L_IDWL = LU.ItemDDWithLoader
 
 local debugChannel = 3
 local colorDebug = CreateColor(1, 0.41, 0) -- orange
@@ -29,6 +29,9 @@ end
 -- _____ PORT TO LIB _____
 
 
+
+-- _______________________
+
 local baitPossibilities = {
     [1] = {itemID = 111111}, 
     [2] = {name= T["Shiny Bauble"], itemID = 6529, icon = 134335},
@@ -46,123 +49,38 @@ local baitPossibilities = {
     [14] = {name = T["Camper's Lure"], itemID = 291005, icon = 134895, loaded = false,},
 }
 
+
 AngleurItems = {
     ownedBait = {},
     baitApplied = false
 }
-local baitDD_ElementTable = {}
-local itemLoader = LI.CreateItemLoader(false)
-
-
-
-itemLoader.onLoadCallback = function(itemID)
-    local found, innerTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", itemID)
-    if found and innerTable then
-        innerTable.loaded = true
-        -- This is done to localise the names 
-        innerTable.name = C_Item.GetItemNameByID(itemID)
-    end
-end
-
--- ownedTable = {
---     15192 = 1, -->
---     15192 = 2, --> index is itemID, value is priority
---     15192 = 3, -->
---         ...
--- }
--- Owned items will get their priority assigned according to their ordering in the "Possibility Table"
--- Example: Out of 15 items, possibility table index 2, 5 and 9 are the only ones get added to the owned table. Priorities assigned shown in parantheses: 2(1), 5(2), 9(3)  
-local function _iterate_possibility_table(possibility)
-    local ownedTable = {}
-    local DD_ElementTable = {}
-    local priority = 1
-    for i, item in ipairs(possibility) do
-        if item.loaded == true and C_Item.IsUsableItem(item.itemID) then
-            if C_Item.GetItemCount(item.itemID) > 0 then
-                ownedTable[item.itemID] = priority
-                DD_ElementTable[priority] = item.name
-                priority = priority + 1
-            end
-        end
-    end
-    return ownedTable, DD_ElementTable
-end
-function AngleurItems_RefreshOwnedItems()
-    AngleurItems.ownedBait, baitDD_ElementTable = _iterate_possibility_table(baitPossibilities)
-end
-
-function Angleur_GetSelectedBait(index)
-    local baitID = AngleurItems.ownedBait[index] 
-    local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", baitID)
-    if not itemTable then
-        print("Error: item couldn't be located on possibility table")
-        return
-    end
-    local localisedName = C_Item.GetItemNameByID(baitID)
-    local icon = itemTable.icon
-    return localisedName, icon
-end
-
-local function requestLoad_Bait()
-    -- itemLoader:SetOnLoadCallback(some function that refreshes dropdown etc.)
-    for i, itemTable in ipairs(baitPossibilities) do
-        itemLoader:AppendItemID(itemTable.itemID)
-    end
-end
-
-function AngleurItems_GetBestApplicableBait()
-    AngleurItems_RefreshOwnedItems()
-    local ownedBait = AngleurItems.ownedBait
-    if next(ownedBait) == nil then return end
-    local playerChosenBaitID = AngleurConfig.chosenBaitID
-    if playerChosenBaitID and playerChosenBaitID ~= 0 and ownedBait[playerChosenBaitID] then
-        local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", playerChosenBaitID)
-        if itemTable then
-            Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": player chosen bait is applicable. Activating.")
-            return itemTable.name, itemTable.icon
-        else
-            print("AngleurItems_GetBestApplicableBait: Unexpected Error")
-            return
-        end
-    end
-    for itemID, priority in pairs(ownedBait) do
-        if priority == 1 then
-            local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(baitPossibilities, "itemID", itemID)
-            if itemTable then
-                Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait. Activating the next best option.")
-                return itemTable.name, itemTable.icon
-            else
-                print("AngleurItems_GetBestApplicableBait: Unexpected Error")
-                return
-            end
-        end
-    end
-    Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("AngleurItems_GetBestApplicapleBait ") .. ": Can't apply player chosen bait, or any next best option. Deactivating bait.")
-end
-
-
-function AngleurItems_SetupBaitDropdown(parent)
-    AngleurItems_RefreshOwnedItems()
-    parent.dropDown = LUI.SetupGenericBlizzMenuDropdown(parent, AngleurConfig, "chosenBaitID", "Bait", "bait improvement test", baitDD_ElementTable, function()
-        -- is selected
-    end, function()
-        -- set selected
-    end, function(self, button, down)
-        -- onClick
-    end)
-    parent.dropDown:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
-    if not AngleurConfig.baitEnabled then 
-        parent.dropDown:Hide()
-    end
-end
--- _______________________
-
-
 
 --______________________________ DON'T PORT TO A LIBRARY _____________________________________
 function Angleur_LoadItems()
     GetTimePreciseSec()
-    requestLoad_Bait()
+    
+end
+
+local itemDDWithLoader
+function AngleurItems_SetupBaitDropdown(parent)
+    local dropDownSetupTable = {
+        frameParent = parent,
+        savedVarTable = AngleurConfig,
+        reference = "chosenBaitID",
+        title = "Bait",
+        defaultText = "bait improvement test",
+        isSelectedCallback = nil,
+        setSelectedCallback = nil,
+        onClickCallback = nil,
+    }
+    itemDDWithLoader = L_IDWL.SetupItemDDWithLoader(baitPossibilities, dropDownSetupTable)
+    parent.dropDown = itemDDWithLoader
+    itemDDWithLoader:SetParent()
+    itemDDWithLoader:ClearAllPoints()
+    itemDDWithLoader:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
+    if not AngleurConfig.baitEnabled then 
+        itemDDWithLoader:Hide()
+    end
 end
 
 local function CheckTableSpell(table ,spell)
@@ -222,14 +140,13 @@ end
 
 
 function AngleurItems_UpdateBaitDD()
-    AngleurItems_RefreshOwnedItems()
-    Angleur.configPanel.tab1.contents.baitEnable.dropDown:RefreshElements(baitDD_ElementTable)
+    itemDDWithLoader:Refresh()
 end
 
 
 SLASH_BITEMLOADERTEST1 = "/itesty"
 SlashCmdList["BITEMLOADERTEST"] = function()
-    AngleurItems_SetupBaitDropdown(Angleur.configPanel.tab1.contents.baitEnable)
+    -- AngleurItems_SetupBaitDropdown(Angleur.configPanel.tab1.contents.baitEnable)
 end
 
 
