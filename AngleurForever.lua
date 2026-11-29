@@ -415,7 +415,6 @@ function Angleur_ActionHandler(self)
         return
     end
     
-    local baitCount = Angleur_ScrubSecret(C_Item.GetItemCount(AngleurConfig.chosenBait.itemID))
     if AngleurConfig.baitEnabled and AngleurItems.baitApplied == false then
         local baitName, baitIcon = AngleurItems_GetBestApplicableBait()
         if baitName then
