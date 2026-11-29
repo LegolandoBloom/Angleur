@@ -136,7 +136,10 @@ end
 --____________________________________________________________________________________________
 
 
-
+function AngleurItems_GetBestApplicableBait()
+    local name, icon = itemDDWithLoader:GetBestUsableItem()
+    return name, icon
+end
 
 
 function AngleurItems_UpdateBaitDD()

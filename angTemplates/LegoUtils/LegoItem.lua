@@ -2,7 +2,9 @@ if not LegolandoUtil then return end
 if LegolandoUtil.Item then return end
 
 LegolandoUtil.Item = {}
-local LI = LegolandoUtil.Item
+local LU = LegolandoUtil
+local LI = LU.Item
+local LSec = LU.Secret
 
 
 local LOAD_RETRY_ATTEMPTS = 5
@@ -27,8 +29,8 @@ function LI.CreateItemLoader(debug)
             return
         end
         for i, itemID in ipairs(candidates) do
-            local validID = C_Item.GetItemInfoInstant(itemID)
-            validID = tonumber(validID)
+            local validID = LSec.ScrubSecret(C_Item.GetItemInfoInstant(itemID))
+            if validID then validID = tonumber(validID) end
             if validID and self.addedItems[validID] == nil then
                 -- false upon adding, true when loaded
                 self.addedItems[validID] = {}

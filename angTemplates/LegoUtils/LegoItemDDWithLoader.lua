@@ -4,8 +4,9 @@ if LU.ItemDDWithLoader then return end
 
 local LUI = LU.UI
 local LI = LU.Item
-if not LUI or not LI then
-    LU.RaiseError("LegoUtil-ItemDDWithLoader: Missing library(s): LegoUI & LegoItem")
+local LSec = LU.Secret
+if not LUI or not LI or not LSec then
+    LU.RaiseError("LegoUtil-ItemDDWithLoader: Missing library(s): LegoUI/LegoItem/LegoSecret")
 end
 
 LU.ItemDDWithLoader = {}
@@ -38,7 +39,10 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         if found and innerTable then
             innerTable.loaded = true
             -- This is done to localise the names 
-            innerTable.name = C_Item.GetItemNameByID(itemID)
+            local localizedName = LSec.ScrubSecret(C_Item.GetItemNameByID(itemID))
+            if localizedName then
+                innerTable.name = localizedName
+            end
         end
     end
     do
@@ -54,8 +58,10 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         local DD_ElementTable = {}
         local priority = 1
         for i, item in ipairs(possibility) do
-            if item.loaded == true and C_Item.IsUsableItem(item.itemID) then
-                if C_Item.GetItemCount(item.itemID) > 0 then
+            local isUsable = LSec.ScrubSecret(C_Item.IsUsableItem(item.itemID))
+            if item.loaded == true and isUsable then
+                local itemCount = LSec.ScrubSecret(C_Item.GetItemCount(item.itemID))
+                if itemCount > 0 then
                     ownedTable[item.itemID] = priority
                     DD_ElementTable[priority] = item.name
                     priority = priority + 1
@@ -76,7 +82,7 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
             LU.RaiseError("LegoUtil-ItemDDWithLoader: Owned item couldn't be located on possibility table")
             return
         end
-        local localisedName = C_Item.GetItemNameByID(itemID)
+        local localisedName = LSec.ScrubSecret(C_Item.GetItemNameByID(itemID))
         local icon = itemTable.icon
         return localisedName, icon
     end
