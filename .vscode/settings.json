@@ -306,7 +306,10 @@
         "Angleur_TempCVars_ToggleUltraFocusAudio",
         "AngleurItems_CheckBaitEnchant",
         "Angleur_Items",
-        "LegolandoUtil"
+        "LegolandoUtil",
+        "AngleurItems_GetBestApplicableBait",
+        "AngleurItems",
+        "AngleurNicheOptions_JuggleSpear"
     ],
     "Lua.diagnostics.disable": [
         "redundant-parameter"

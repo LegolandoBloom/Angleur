@@ -393,7 +393,7 @@ end
 --**Decides which action to perform**
 --***********[~]**********
 -- action = "cast" | "reel" | "clear" | "raft" | "oversized" | "extraToy" | "extraItem"
-local function performAction(self, assignKey, action, recast, oobIcon, gPad)
+local function performAction(self, assignKey, action, extraArgsTable, gPad)
     if action == "cast" then
         SetOverrideBindingSpell_Custom(self, true, assignKey, PROFESSIONS_FISHING)
         self.visual.texture:SetTexture("Interface/AddOns/Angleur/imagesClassic/UI_Profession_Fishing")
@@ -409,10 +409,11 @@ local function performAction(self, assignKey, action, recast, oobIcon, gPad)
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
         self.toyButton:SetAttribute("macrotext", "")
         self.visual.texture:SetTexture("Interface/AddOns/Angleur/imagesClassic/spell_tailor_defenceup01")
+    -- action: "bait" REQUIRES extraArgsTable with 'name' and 'icon' fields
     elseif action == "bait" then
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
-        self.toyButton:SetAttribute("macrotext", "/cast " .. angleurItems.selectedBaitTable.name)
-        self.visual.texture:SetTexture(angleurItems.selectedBaitTable.icon)
+        self.toyButton:SetAttribute("macrotext", "/cast " .. extraArgsTable.name .. "\n/use 16")
+        self.visual.texture:SetTexture(extraArgsTable.icon)
     elseif action == "raft" then
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
         self.toyButton:SetAttribute("macrotext", "/cast " .. angleurToys.selectedRaftTable.name)
@@ -428,11 +429,13 @@ local function performAction(self, assignKey, action, recast, oobIcon, gPad)
         self.visual.texture:SetTexture(icon)
     end
 
-    if recast then
-        SetOverrideBindingSpell_Custom(self, true, AngleurConfig.recastKey, PROFESSIONS_FISHING)
-    end
-    if oobIcon then
-        self.visual.texture:SetTexture("Interface/ICONS/Achievement_BG_returnXflags_def_WSG.blp")
+    if extraArgsTable then
+        if extraArgsTable.recast then
+            SetOverrideBindingSpell_Custom(self, true, AngleurConfig.recastKey, PROFESSIONS_FISHING)
+        end
+        if extraArgsTable.oobIcon then
+            self.visual.texture:SetTexture("Interface/ICONS/Achievement_BG_returnXflags_def_WSG.blp")
+        end
     end
     if gPad then
         Angleur_SetCursorForGamePad(true)
@@ -468,8 +471,7 @@ function Angleur_ActionHandler(self)
     ClearOverrideBindings(self)
 
     local action
-    local recast = false
-    local oobIcon = false
+    local extraArgsTable = {}
     local gPad = false
     if UnitIsDeadOrGhost("player") then
         action = "clear"
@@ -487,7 +489,7 @@ function Angleur_ActionHandler(self)
     if midFishing then
         if AngleurClassicConfig.softInteract.enabled then
             if bobberWithinRange == false then
-                oobIcon = true
+                extraArgsTable.oobIcon = true
                 if AngleurClassicConfig.softInteract.recastWhenOOB then
                     action = "cast"
                 else
@@ -506,15 +508,15 @@ function Angleur_ActionHandler(self)
             end
         end
         if AngleurConfig.recastEnabled and AngleurConfig.recastKey then
-            recast = true
+            extraArgsTable.recast = true
         end
-        performAction(self, assignKey, action, recast, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
 
     if mounted and Angleur_TinyOptions.allowDismount == false then
         action =  "clear"
-        performAction(self, assignKey, action, recast, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
 
@@ -531,7 +533,7 @@ function Angleur_ActionHandler(self)
             local remainingAuraDuration = auraBySpellID.expirationTime - GetTime()
             if remainingAuraDuration < 60 then
                 action =  "raft"
-                performAction(self, assignKey, action, recast, oobIcon, gPad)
+                performAction(self, assignKey, action, extraArgsTable, gPad)
                 return
             end
         end
@@ -540,11 +542,11 @@ function Angleur_ActionHandler(self)
     if swimming and Angleur_TinyOptions.swimRelease == true then
         if raftValid and not rafted then
             action =  "raft"
-            performAction(self, assignKey, action, recast, oobIcon, gPad)
+            performAction(self, assignKey, action, extraArgsTable, gPad)
             return
         else
             action =  "clear"
-            performAction(self, assignKey, action, recast, oobIcon, gPad)
+            performAction(self, assignKey, action, extraArgsTable, gPad)
             return
         end
     end
@@ -552,7 +554,7 @@ function Angleur_ActionHandler(self)
     if swimming and Angleur_TinyOptions.swimRelease == false then
         if raftValid and not rafted then
             action =  "raft"
-            performAction(self, assignKey, action, recast, oobIcon, gPad)
+            performAction(self, assignKey, action, extraArgsTable, gPad)
             return
         end
     end
@@ -563,35 +565,38 @@ function Angleur_ActionHandler(self)
     if ang.loadedPlugins.niche and AngleurNicheOptions_UI.checkboxes[1].tuskarrSpear then
         if AngleurNicheOptions_JuggleSpear() == true then
             action = "tuskarrSpear"
-            performAction(self, assignKey, action, recast, oobIcon, gPad)
+            performAction(self, assignKey, action, extraArgsTable, gPad)
             return
         end
     end
 
-    local baitCount = Angleur_ScrubSecret(C_Item.GetItemCount(AngleurConfig.chosenBait.itemID)) -- Scrub added for Classic Parity
-    local baitReady = angleurItems.selectedBaitTable.hasItem == true and AngleurConfig.baitEnabled and angleurItems.selectedBaitTable.loaded and AngleurItems.baitApplied == false and baitCount and baitCount > 0
-    if baitReady then
-        action = "bait"
-        performAction(self, assignKey, action, recast, oobIcon, gPad)
-        return
+    if AngleurConfig.baitEnabled and AngleurItems.baitApplied == false then
+        local baitName, baitIcon = AngleurItems_GetBestApplicableBait()
+        if baitName then
+            extraArgsTable.name = baitName
+            extraArgsTable.icon = baitIcon
+            action = "bait"
+            performAction(self, assignKey, action, extraArgsTable, gPad)
+            return
+        end
     end
 
     if Angleur_ActionHandler_ExtraToys(self, assignKey) then
         -- HANDLED WITHIN THE FUNCTION
         action =  "extraToys"
-        performAction(self, assignKey, action, recast, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
 
     if Angleur_ActionHandler_ExtraItems(self, assignKey) then
         -- HANDLED WITHIN THE FUNCTION
         action =  "extraItems"
-        performAction(self, assignKey, action, recast, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
 
     action = "cast"
-    performAction(self, assignKey, action, recast, oobIcon, gPad)
+    performAction(self, assignKey, action, extraArgsTable, gPad)
 end
 
 local cursorControlEnabled = false
