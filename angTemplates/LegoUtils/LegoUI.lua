@@ -58,10 +58,10 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
     function dropdown:RefreshElements(newElementTable)
         if not newElementTable or type(newElementTable) ~="table" then
             LU.RaiseError("LegoUI RefreshElements: missing/invalid argument: newElementTable") 
+            return
         end
         if next(newElementTable) == nil then 
-            self:drint("LegoUI RefreshElements: newElementTable invalid, returning.")
-            return
+            self:drint("LegoUI RefreshElements: newElementTable is empty. Empyting DropDown menu")
         end
         self:drint("Refreshing Elements, new table:")
         self:ddump(newElementTable)
