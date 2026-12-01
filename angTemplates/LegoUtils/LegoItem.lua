@@ -61,7 +61,9 @@ function LI.CreateItemLoader(debug)
         if next(addedItems) == nil then return end
         local lookupItem = addedItems[itemID]
         if lookupItem and lookupItem.loaded == false then
-            if success then
+            local cached = LSec.ScrubSecret(C_Item.IsItemDataCachedByID(itemID))
+            if success and not cached then itemLoader:drint("ItemLoader: loading successful, but itemID somehow not cached?") end
+            if success and cached then
                 itemLoader:drint("ItemLoader: succesfully loaded:", itemID)
                 lookupItem.loaded = true
                 if itemLoader.onLoadCallback then
