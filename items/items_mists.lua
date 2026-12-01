@@ -34,21 +34,21 @@ end
 
 local baitPossibilities = {
     [1] = {itemID = 111111}, 
-    [2] = {name= T["Shiny Bauble"], itemID = 6529, icon = 134335},
+    [2] = {name= T["Shiny Bauble"], itemID = 6529, icon = 134335, fishingLevel=0,},
     [3] = {itemID = 222222},
-    [4] = {name = T["Nightcrawlers"], itemID = 6530, icon = 134324},
+    [4] = {name = T["Nightcrawlers"], itemID = 6530, icon = 134324, fishingLevel=50,},
     [5] = {itemID = 333333},
-    [6] = {name = "Aquadynamic Fish Lens", itemID = 6811, icon = 134440},
-    [7] = {name = T["Bright Baubles"], itemID = 6532, icon = 134139},
-    [8] = {name = T["Flesh Eating Worm"], itemID = 7307, icon = 134324},
-    [9] = {name = T["Aquadynamic Fish Attractor"], itemID = 6533, icon = 133982},
-    [10] = {name = T["Feathered Lure"], itemID = 62673, icon = 135992},
-    [11] = {name = T["Sharpened Fish Hook"], itemID = 34861, icon = 134226},
-    [12] = {name = T["Glow Worm"], itemID = 46006, icon = 237147},
-    [13] = {name = T["Heat-Treated Spinning Lure"], itemID = 68049, icon = 135811},
-    [14] = {name = T["Camper's Lure"], itemID = 291005, icon = 134895, loaded = false,},
+    [6] = {name = "Aquadynamic Fish Lens", itemID = 6811, icon = 134440, fishingLevel=50,},
+    [7] = {name = T["Bright Baubles"], itemID = 6532, icon = 134139, fishingLevel=100},
+    [8] = {name = T["Flesh Eating Worm"], itemID = 7307, icon = 134324, fishingLevel=100},
+    [9] = {name = T["Aquadynamic Fish Attractor"], itemID = 6533, icon = 133982, fishingLevel=100},
+    [10] = {name = T["Feathered Lure"], itemID = 62673, icon = 135992, fishingLevel=100},
+    [11] = {name = T["Sharpened Fish Hook"], itemID = 34861, icon = 134226, fishingLevel=100},
+    [12] = {name = T["Glow Worm"], itemID = 46006, icon = 237147, fishingLevel=100},
+    [13] = {name = T["Heat-Treated Spinning Lure"], itemID = 68049, icon = 135811, fishingLevel=250},
+    [14] = {name = T["Camper's Lure"], itemID = 291005, icon = 134895, fishingLevel=50},
 }
-
+-- /dump C_PlayerInfo.CanUseItem(7307)
 
 AngleurItems = {
     ownedBait = {},

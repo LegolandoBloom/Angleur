@@ -73,7 +73,8 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         local priority = 1
         for i, item in ipairs(possibilityTable) do
             local isUsable = LSec.ScrubSecret(C_Item.IsUsableItem(item.itemID))
-            if item.loaded == true and isUsable then
+            local playerCanUse = LSec.ScrubSecret(C_PlayerInfo.CanUseItem(item.itemID))
+            if item.loaded == true and isUsable and playerCanUse then
                 local itemCount = LSec.ScrubSecret(C_Item.GetItemCount(item.itemID))
                 if itemCount > 0 then
                     ownedTable[item.itemID] = priority
