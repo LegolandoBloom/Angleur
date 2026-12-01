@@ -164,7 +164,7 @@ function mistsStandardTab:ExtraButtons(tab1contents)
             tab1contents.softInteract.warningSound:Show()
             tab1contents.softInteract.recastWhenOOB:Show()
             if AngleurClassicConfig.softInteract.bobberScanner == true then
-                EventRegistry:TriggerEvent("AngleurClassic_ScannerOn")
+                pr:TriggerEvent("AngleurClassic_ScannerOn")
             end
         elseif self:GetChecked() == false then
             AngleurClassicConfig.softInteract.enabled = false
@@ -172,7 +172,7 @@ function mistsStandardTab:ExtraButtons(tab1contents)
             tab1contents.softInteract.bobberScanner:Hide()
             tab1contents.softInteract.warningSound:Hide()
             tab1contents.softInteract.recastWhenOOB:Hide()
-            EventRegistry:TriggerEvent("AngleurClassic_ScannerOff")
+            pr:TriggerEvent("AngleurClassic_ScannerOff")
         end
     end)
     if AngleurClassicConfig.softInteract.enabled == true then
@@ -199,10 +199,10 @@ function mistsStandardTab:ExtraButtons(tab1contents)
             AngleurClassicConfig.softInteract.bobberScanner = true
             AngleurClassicConfig.softInteract.recastWhenOOB = false
             tab1contents.softInteract.recastWhenOOB.checkbox:SetChecked(false)
-            EventRegistry:TriggerEvent("AngleurClassic_ScannerOn")
+            pr:TriggerEvent("AngleurClassic_ScannerOn")
         elseif self:GetChecked() == false then
             AngleurClassicConfig.softInteract.bobberScanner = false
-            EventRegistry:TriggerEvent("AngleurClassic_ScannerOff")
+            pr:TriggerEvent("AngleurClassic_ScannerOff")
         end
     end)
     if AngleurClassicConfig.softInteract.bobberScanner == true then
@@ -232,7 +232,7 @@ function mistsStandardTab:ExtraButtons(tab1contents)
         if self:GetChecked() then
             AngleurClassicConfig.softInteract.recastWhenOOB = true
             AngleurClassicConfig.softInteract.bobberScanner = false
-            EventRegistry:TriggerEvent("AngleurClassic_ScannerOff")
+            pr:TriggerEvent("AngleurClassic_ScannerOff")
             tab1contents.softInteract.bobberScanner.checkbox:SetChecked(false)
         elseif self:GetChecked() == false then
             AngleurClassicConfig.softInteract.recastWhenOOB = false

@@ -361,22 +361,22 @@ EventRegistry:RegisterFrameEventAndCallback("PLAYER_ENTERING_WORLD", function(ow
     --     collapseConfig.popup.disableWarning:SetChecked(true)
     -- end
 end)
-EventRegistry:RegisterCallback("Angleur_StopFishing", function()
+pr:RegisterCallback("Angleur_StopFishing", function()
     if active then
         cameraFrame:stopAll()
     end
     texture:SetAlpha(0.6)
 end)
-EventRegistry:RegisterCallback("Angleur_StartFishing", function()
+pr:RegisterCallback("Angleur_StartFishing", function()
     Angleur_BobberScanner_HandleGamepad(true, nil)
     texture:SetAlpha(0.15)
 end)
-EventRegistry:RegisterCallback("Angleur_Sleep", function()
+pr:RegisterCallback("Angleur_Sleep", function()
     if AngleurClassicConfig.softInteract.enabled == true and AngleurClassicConfig.softInteract.bobberScanner == true then
         cameraFrame:Hide()
     end
 end)
-EventRegistry:RegisterCallback("Angleur_Wake", function()
+pr:RegisterCallback("Angleur_Wake", function()
 if AngleurClassicConfig.softInteract.enabled == true and AngleurClassicConfig.softInteract.bobberScanner == true then
     cameraFrame:Show()
     Angleur_BobberScanner_HandleGamepad(false, T["Angleur Bobber Scanner: Gamepad Detected! Cast fishing once to trigger cursor mode, then place it in the indicated box."])
@@ -384,13 +384,13 @@ if AngleurClassicConfig.softInteract.enabled == true and AngleurClassicConfig.so
         cameraFrame:Hide()
     end
 end)
-EventRegistry:RegisterCallback("AngleurClassic_ScannerOn", function()
+pr:RegisterCallback("AngleurClassic_ScannerOn", function()
     if AngleurCharacter.sleeping == false then
         cameraFrame:Show()
     end
     warningFrame:Show()
 end)
-EventRegistry:RegisterCallback("AngleurClassic_ScannerOff", function()
+pr:RegisterCallback("AngleurClassic_ScannerOff", function()
     cameraFrame:Hide()
 end)
 --_______________________________________________________________________
@@ -650,7 +650,7 @@ end
 --     end)
 -- end)
 
--- EventRegistry:RegisterCallback("WhatwhatWhat", function()
+-- pr:RegisterCallback("WhatwhatWhat", function()
 --     MoveViewUpStart(H_SPEED)
 -- end)
 

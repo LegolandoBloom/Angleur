@@ -12,6 +12,10 @@ ang.pr:OnLoad()
 ang.pr:SetUndefinedEventsAllowed(true)
 local pr = ang.pr
 
+function Angleur_SharePrivateRegistryWithPlugins()
+    return ang.pr
+end
+
 ang.logicVars = {}
 ang.retail = {}
 ang.mists = {}

@@ -71,10 +71,10 @@ secureActionButton:SetScript("PostClick", function()
     anim:Show()
 end)
 
-EventRegistry:RegisterCallback("Angleur_Sleep", function()
+pr:RegisterCallback("Angleur_Sleep", function()
     override_Release()
 end)
-EventRegistry:RegisterCallback("Angleur_Wake", function()
+pr:RegisterCallback("Angleur_Wake", function()
     override_Set()
 end)
 --_________________________________________________________________________________________________________

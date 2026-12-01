@@ -76,7 +76,7 @@ end
 --                   so that AngleurMists knows not go to sleep during juggling
 -- _______________________________________________________________________________________________
 local spearStatus
-EventRegistry:RegisterCallback("AngleurNicheOptions_UpdateSpearStatus", function(ownerID, status)
+pr:RegisterCallback("AngleurNicheOptions_UpdateSpearStatus", function(ownerID, status)
     spearStatus = status
     Angleur_BetaPrint(21, spearStatus)
 end)
@@ -226,13 +226,13 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
     elseif event == "UNIT_SPELLCAST_SENT" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg6) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg5) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
         if AngleurClassicConfig.softInteract.enabled == true and AngleurClassicConfig.softInteract.warningSound == true then
@@ -264,7 +264,7 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         if unit ~= "player" then return end
         if not CheckTable(fishingSpellTable, arg5) then return end
         midFishing = false
-        EventRegistry:TriggerEvent("Angleur_StopFishing")
+        pr:TriggerEvent("Angleur_StopFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" and unit == "player" then
@@ -276,21 +276,21 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         end
         if isChosenKeyDown() == false then
             midFishing = false
-            EventRegistry:TriggerEvent("Angleur_StopFishing")
+            pr:TriggerEvent("Angleur_StopFishing")
             -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
             Angleur_ActionHandler(Angleur)
         else
             Angleur_PoolDelayer(1, 0, 0.2, angleurDelayers, function()
                 if isChosenKeyDown() == false then
                     midFishing = false
-                    EventRegistry:TriggerEvent("Angleur_StopFishing")
+                    pr:TriggerEvent("Angleur_StopFishing")
                     -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                     Angleur_ActionHandler(Angleur)
                     return true
                 end
             end, function()
                 midFishing = false
-                EventRegistry:TriggerEvent("Angleur_StopFishing")
+                pr:TriggerEvent("Angleur_StopFishing")
                 -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                 Angleur_ActionHandler(Angleur)
             end)
@@ -650,7 +650,7 @@ function Angleur_SetSleep()
         if AngleurConfig.ultraFocusAudioEnabled == true then
             Angleur_TempCVarHandler:Release("Sound_EnableSoundWhenGameIsInBG")
         end
-        EventRegistry:TriggerEvent("Angleur_Sleep")
+        pr:TriggerEvent("Angleur_Sleep")
     elseif AngleurCharacter.sleeping == false then
         Angleur.visual.texture:SetDesaturated(false)
         Angleur.configPanel.tab1:DesaturateHierarchy(0)
@@ -661,7 +661,7 @@ function Angleur_SetSleep()
         if AngleurConfig.ultraFocusAudioEnabled == true and AngleurAudio.checkboxes.toggleBG == true then
             Angleur_TempCVarHandler:Set("Sound_EnableSoundWhenGameIsInBG")
         end
-        EventRegistry:TriggerEvent("Angleur_Wake")
+        pr:TriggerEvent("Angleur_Wake")
     end
     Angleur_SetMinimapSleep()
 end
