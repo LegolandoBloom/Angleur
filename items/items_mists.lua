@@ -10,6 +10,7 @@ local colorDebug = CreateColor(1, 0.41, 0) -- orange
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local gameVersion = ang.gameVersion
 
 ang.mists.items = {}
@@ -145,6 +146,12 @@ end
 function AngleurItems_UpdateBaitDD()
     itemDDWithLoader:Refresh()
 end
+
+pr:RegisterCallback("ConfigPanel_Show", function(ownerID)
+    AngleurItems_UpdateBaitDD()
+    print("Shown, updating")
+end)
+
 
 
 SLASH_BITEMLOADERTEST1 = "/itesty"

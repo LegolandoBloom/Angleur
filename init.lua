@@ -7,6 +7,11 @@ local colorGreen = CreateColor(0, 1, 0)
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
 
+ang.pr = CreateFromMixins(CallbackRegistryMixin)
+ang.pr:OnLoad()
+ang.pr:SetUndefinedEventsAllowed(true)
+local pr = ang.pr
+
 ang.logicVars = {}
 ang.retail = {}
 ang.mists = {}

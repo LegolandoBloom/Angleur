@@ -54,6 +54,7 @@ tabs\tiny_base.lua
 modules\embeds_all.xml
 modules\embeds_forever.xml
 
+configPanel.lua
 AngleurForever.xml
 
 thanks\thanksTemplates.xml
