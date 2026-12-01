@@ -3,6 +3,7 @@ local T = Angleur_Translate
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local mists = ang.mists
 
 local logicVars = ang.logicVars

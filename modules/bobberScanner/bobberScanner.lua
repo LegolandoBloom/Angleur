@@ -4,6 +4,7 @@ local debugChannel = 7
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local gameVersion = ang.gameVersion
 
 -- Unit: π Radians / s

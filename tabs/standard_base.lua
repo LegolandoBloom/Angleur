@@ -1,7 +1,7 @@
 local T = Angleur_Translate
 
 local addonName, ang = ...
-local lego = ang.lego
+local pr = ang.pr
 local gameVersion = ang.gameVersion
 
 local debugChannel = 5

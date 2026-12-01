@@ -11,6 +11,7 @@ local LU = LegolandoUtil
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local gameVersion = ang.gameVersion
 ang.mists.standardTab = {}
 local mistsStandardTab = ang.mists.standardTab
