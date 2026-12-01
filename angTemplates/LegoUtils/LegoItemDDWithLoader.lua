@@ -14,7 +14,11 @@ local L_IDWL = LegolandoUtil.ItemDDWithLoader
 
 function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debug)
     local ownedItems = {}
+    
+    -- DD_ElementTable = {[1] = "Nightcrawlers", [2] = "Shiny Bauble", ... } --> Item names ordered by priority(from possibility table)
     local DD_ElementTable = {}
+    -- DD_ItemIDTable = {[1] = "6530", [2] = "6529", ... } --> Item IDs ordered by priority(mirrors DD_ElementTable) | Used to get itemID from setSelectedCallback
+    local DD_ItemIDTable = {}
     local itemDDWithLoader
     -- ________________ Setting up the generic dropdown ________________
     -- parent, savedVarTable, reference, title, defaultText, elementTable, isSelectedCallback, setSelectedCallback, onClickCallback
@@ -24,10 +28,19 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         local reference = dropdownSetupTable.reference
         local title = dropdownSetupTable.title
         local defaultText = dropdownSetupTable.defaultText
-        local isSelectedCallback = dropdownSetupTable.isSelectedCallback
-        local setSelectedCallback = dropdownSetupTable.setSelectedCallback
+        local isSelectedCallback = function(dd_id, savedVarTable, reference)
+            local isSelected = DD_ItemIDTable[dd_id] == savedVarTable[reference]
+            return isSelected
+        end
+        -- unlike usual application of genericdropdown, we want to save itemID instead of dd_id
+        local setSelectedCallback = function(dd_id, savedVarTable, reference)
+            local itemID = DD_ItemIDTable[dd_id]
+            if itemID then
+                savedVarTable[reference] = itemID
+            end
+        end
         local onClickCallback = dropdownSetupTable.onClickCallback
-        itemDDWithLoader = LUI.SetupGenericBlizzMenuDropdown(frameParent, savedVarTable, reference, title, defaultText, DD_ElementTable, isSelectedCallback, setSelectedCallback, onClickCallback)
+        itemDDWithLoader = LUI.SetupGenericBlizzMenuDropdown(frameParent, savedVarTable, reference, title, defaultText, DD_ElementTable, isSelectedCallback, setSelectedCallback, onClickCallback, true)
     end
     -- _________________________________________________________________
 
@@ -53,39 +66,29 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
     -- ____________________________________________________________
 
 
-    local function _iterate_possibility_table(possibility)
+    local function _iterate_possibility_table_and_update_other_tables()
         local ownedTable = {}
         local DD_ElementTable = {}
+        local DD_ItemIDTable = {}
         local priority = 1
-        for i, item in ipairs(possibility) do
+        for i, item in ipairs(possibilityTable) do
             local isUsable = LSec.ScrubSecret(C_Item.IsUsableItem(item.itemID))
             if item.loaded == true and isUsable then
                 local itemCount = LSec.ScrubSecret(C_Item.GetItemCount(item.itemID))
                 if itemCount > 0 then
                     ownedTable[item.itemID] = priority
                     DD_ElementTable[priority] = item.name
+                    DD_ItemIDTable[priority] = item.itemID
                     priority = priority + 1
                 end
             end
         end
-        return ownedTable, DD_ElementTable
+        return ownedTable, DD_ElementTable, DD_ItemIDTable
     end
     function itemDDWithLoader:RefreshOwnedItems()
-        ownedItems, DD_ElementTable = _iterate_possibility_table(possibilityTable)
+        ownedItems, DD_ElementTable, DD_ItemIDTable = _iterate_possibility_table_and_update_other_tables()
     end
 
-
-    function itemDDWithLoader:GetSelectedItem(index)
-        local itemID = ownedItems[index] 
-        local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(possibilityTable, "itemID", itemID)
-        if not itemTable then
-            LU.RaiseError("LegoUtil-ItemDDWithLoader: Owned item couldn't be located on possibility table")
-            return
-        end
-        local localisedName = LSec.ScrubSecret(C_Item.GetItemNameByID(itemID))
-        local icon = itemTable.icon
-        return localisedName, icon
-    end
 
     function itemDDWithLoader:Refresh()
         self:RefreshOwnedItems()

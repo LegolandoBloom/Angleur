@@ -6,7 +6,7 @@ LegolandoUtil.UI = {}
 local LU = LegolandoUtil
 local LUI = LU.UI
 
-function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, title, defaultText, elementTable, isSelectedCallback, setSelectedCallback, onClickCallback)
+function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, title, defaultText, elementTable, isSelectedCallback, setSelectedCallback, onClickCallback, saveManually)
     if not savedVarTable or not reference then
         LU.RaiseError("LUI.SetupGenericDropdown: Table or reference missing")
         return
@@ -17,17 +17,24 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
     end
     
     local function BlizzMenuDD_IsSelected(index)
-        local isSelected = index == savedVarTable[reference]
-        if not isSelected then return false end
-        if isSelectedCallback then
-            isSelectedCallback(index)
+        if not saveManually then
+            local isSelected = index == savedVarTable[reference]
+            if isSelectedCallback then
+                isSelectedCallback(index)
+            end
+            return isSelected
+        else
+            local returnValue = isSelectedCallback(index, savedVarTable, reference)
+            return returnValue
         end
-        return true
     end
     local function BlizzMenuDD_SetSelected(index)
-        savedVarTable[reference] = index
-        if setSelectedCallback then
-            setSelectedCallback(index)
+        if not saveManually then
+            savedVarTable[reference] = index
+            if setSelectedCallback then setSelectedCallback(index) end
+        else
+            -- when "saving manually", pass in the table and reference so setSelectedCallback can use them
+            if setSelectedCallback then setSelectedCallback(index, savedVarTable, reference) end
         end
     end
     local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
