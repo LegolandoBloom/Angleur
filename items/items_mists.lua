@@ -149,7 +149,6 @@ end
 
 pr:RegisterCallback("ConfigPanel_Show", function(ownerID)
     AngleurItems_UpdateBaitDD()
-    print("Shown, updating")
 end)
 
 
