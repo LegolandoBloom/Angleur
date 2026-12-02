@@ -119,7 +119,7 @@ function AngleurItems_CheckBaitEnchant()
         baitEnchantSlot = RETAIL_ROD_SLOT
     end
     local enchantID
-    if gameVersion == 1 or gameVersion == 4 then
+    if gameVersion == 1 then
         local enchantInfo = C_PaperDollInfo.GetTemporaryEnchantmentInfo(baitEnchantSlot)
         enchantID = Angleur_ScrubSecret(enchantInfo.enchantID)
     else
