@@ -44,12 +44,17 @@ function LI.CreateItemLoader(debug)
 
     function itemLoader:RequestLoadAddedItems()
         for validID, loadTable in pairs(self.addedItems) do
+            local isCached = C_Item.IsItemDataCachedByID(validID)
+            if not LSec.IsSecret(isCached) and type(isCached) == "boolean" then
+                 loadTable.loaded = isCached
+            end
             if loadTable.loaded == false then
                 C_Item.RequestLoadItemDataByID(validID)
                 self:drint("ItemLoader: requesting load for:", validID)
             end
         end
     end
+
 
     itemLoader.eventFrame = CreateFrame("Frame")
     local eventFrame = itemLoader.eventFrame
