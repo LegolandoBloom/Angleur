@@ -79,6 +79,8 @@ function AngleurItems_SetupBaitDropdown(parent)
     itemDDWithLoader:SetParent(parent)
     itemDDWithLoader:ClearAllPoints()
     itemDDWithLoader:SetPoint("LEFT", parent.checkbox, "RIGHT", 5, 0)
+    local x, y = itemDDWithLoader:GetSize()
+    itemDDWithLoader :SetSize(90, y)
     if not AngleurConfig.baitEnabled then 
         itemDDWithLoader:Hide()
     end

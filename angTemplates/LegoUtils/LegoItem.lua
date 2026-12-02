@@ -42,11 +42,22 @@ function LI.CreateItemLoader(debug)
         self:RequestLoadAddedItems()
     end
 
+
+    function itemLoader:FlagItemAsLoaded(itemID, loadTable)
+        self:drint("ItemLoader: succesfully loaded:", itemID)
+        loadTable.loaded = true
+        if self.onLoadCallback then
+            self.onLoadCallback(itemID)
+        end
+    end
+
     function itemLoader:RequestLoadAddedItems()
         for validID, loadTable in pairs(self.addedItems) do
-            local isCached = C_Item.IsItemDataCachedByID(validID)
-            if not LSec.IsSecret(isCached) and type(isCached) == "boolean" then
-                 loadTable.loaded = isCached
+            local isCached = LSec.ScrubSecret(C_Item.IsItemDataCachedByID(validID))
+            if isCached == true then
+                self:FlagItemAsLoaded(validID, loadTable)
+            elseif isCached == false then
+                loadTable.loaded = false
             end
             if loadTable.loaded == false then
                 C_Item.RequestLoadItemDataByID(validID)
@@ -54,7 +65,6 @@ function LI.CreateItemLoader(debug)
             end
         end
     end
-
 
     itemLoader.eventFrame = CreateFrame("Frame")
     local eventFrame = itemLoader.eventFrame
@@ -69,11 +79,7 @@ function LI.CreateItemLoader(debug)
             local cached = LSec.ScrubSecret(C_Item.IsItemDataCachedByID(itemID))
             if success and not cached then itemLoader:drint("ItemLoader: loading successful, but itemID somehow not cached?") end
             if success and cached then
-                itemLoader:drint("ItemLoader: succesfully loaded:", itemID)
-                lookupItem.loaded = true
-                if itemLoader.onLoadCallback then
-                    itemLoader.onLoadCallback(itemID)
-                end
+                itemLoader:FlagItemAsLoaded(itemID, lookupItem)
             elseif lookupItem.retriesRemaining > 0 then
                 itemLoader:drint("ItemLoader: failed load:", itemID, "\nRetrying(" .. lookupItem.retriesRemaining .. " tries remaining)")
                 C_Item.RequestLoadItemDataByID(itemID)
