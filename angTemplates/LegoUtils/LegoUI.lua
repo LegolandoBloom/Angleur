@@ -52,6 +52,19 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
         end
     end
 
+    function dropdown:ddump(tbl)
+        if not self.debug then return end
+        DevTools_Dump(tbl)
+    end
+    function dropdown:drint(...)
+        if not self.debug then return end
+        print(...)
+    end
+
+    function dropdown:Debug()
+        self.debug = true
+    end
+
     dropdown:SetDefaultText(defaultText)
     dropdown:SetupMenu(BlizzMenuDD_GeneratorFunction)
 
@@ -72,20 +85,6 @@ function LUI.SetupGenericBlizzMenuDropdown(parent, savedVarTable, reference, tit
     if onClickCallback then
         dropdown:RegisterForClicks("AnyUp", "AnyDown")
         dropdown:HookScript("OnClick", onClickCallback)
-    end
-
-
-    function dropdown:ddump(tbl)
-        if not self.debug then return end
-        DevTools_Dump(tbl)
-    end
-    function dropdown:drint(...)
-        if not self.debug then return end
-        print(...)
-    end
-
-    function dropdown:Debug()
-        self.debug = true
     end
 
     return dropdown
