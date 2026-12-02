@@ -1,4 +1,4 @@
-local version = 1.1
+local version = 1.2
 if LegolandoUtil and LegolandoUtil.currentVersion and LegolandoUtil.currentVersion >= version then 
     return
 end
