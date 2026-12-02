@@ -157,6 +157,7 @@ local function checkMounted()
     return false
 end
 local fishingSpellTable = AngleurVanillaForever_FishingSpellTable
+local firstCast = true
 function Angleur_LogicVariableHandler(self, event, unit, ...)
     if ang.addonLoaded == false then return end
     local arg4, arg5, arg6 = ...
@@ -211,6 +212,13 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         -- Always force temp-set arc to 2 when channeling on Forever(considering it for Retail later, and for Classic waaay later)
         Angleur_TempCVarHandler:Set("SoftTargetInteractArc")
         Angleur_RecastReminder_Start(arg5)
+        -- _________TEMPORARY_________
+        if firstCast then
+            firstCast = false
+            Angleur_FixGamePadAutoLoot()
+        end
+        -- ___________________________
+        
     elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_FAILED_QUIET" then
         if unit ~= "player" then return end
         if not CheckTable(fishingSpellTable, arg5) then return end
@@ -482,4 +490,29 @@ function Angleur_SetSleep()
         pr:TriggerEvent("Angleur_Wake")
     end
     Angleur_SetMinimapSleep()
+end
+
+
+-- _________________________________ TEMPORARY _________________________________
+-- This is a temporary solution until Blizzard fixes the CVar autoLoot 
+-- for gamepad use. The issue is that even when autoLoot is turned on,
+-- and the console variable set to "1", GamePadUI mode still doesn't autoloot
+-- The fact that this API Call: "C_AutoLoot.SetUseAutoLootToggle(true)"
+-- fixes the gamepad not respecting the CVar setting,  
+-- was pointed out to me on github by author: ulmanau  - Thank you.
+-- their github: https://github.com/ulmanau
+
+-- Potential cause for the bug:
+-- Interestingly enough, when the autoLootDefault cVar is set to "0",
+-- aka autoloot turned off, gamepad seems to auto loot. 
+-- So we might have an opposites day situation here.
+-- Or it might be the fact that when the gamepad is enabled, the "AutoLoot Key"
+-- (the modifier key) is perceived as being held, somehow. Curious.
+-- _____________________________________________________________________________
+function Angleur_FixGamePadAutoLoot()
+    if C_GamePad.IsEnabled() == false or IsUsingGamepad() == false then return end
+    local cVar = GetCVar("autoLootDefault")
+    if cVar == "0" then return end
+    C_AutoLoot.SetUseAutoLootToggle(true)
+    if not Angleur_TinyOptions.loginDisabled then print("Angleur: First cast, GamePad AutoLoot fixed") end
 end
