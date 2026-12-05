@@ -41,6 +41,9 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         end
         local onClickCallback = dropdownSetupTable.onClickCallback
         itemDDWithLoader = LUI.SetupGenericBlizzMenuDropdown(frameParent, savedVarTable, reference, title, defaultText, DD_ElementTable, isSelectedCallback, setSelectedCallback, onClickCallback, true)
+        -- Need to save these here too to use in :GetBestUsableItem() later
+        itemDDWithLoader.savedVarTable = savedVarTable
+        itemDDWithLoader.reference = reference
     end
     -- _________________________________________________________________
 
@@ -100,7 +103,13 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
     function itemDDWithLoader:GetBestUsableItem()
         self:RefreshOwnedItems()
         if next(ownedItems) == nil then return end
-        local playerChosenBaitID = AngleurConfig.chosenBaitID
+        local teeburu = self.savedVarTable
+        local reference = self.reference
+        if not teeburu or not reference then
+            LU.RaiseError("LegoUtil-ItemDDWithLoader: savedVarTable or reference missing")
+            return
+        end
+        local playerChosenBaitID = teeburu[reference]
         if playerChosenBaitID and playerChosenBaitID ~= 0 and ownedItems[playerChosenBaitID] then
             local _, itemTable = LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(possibilityTable, "itemID", playerChosenBaitID)
             if itemTable then
