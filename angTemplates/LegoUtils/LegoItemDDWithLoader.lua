@@ -108,6 +108,10 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
         self:RefreshElements(DD_ElementTable)
     end
 
+    itemDDWithLoader:HookScript("OnEnter", function(self)
+        self:Refresh()
+    end)
+
 
     function itemDDWithLoader:GetBestUsableItem()
         self:RefreshOwnedItems()
