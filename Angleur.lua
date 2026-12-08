@@ -3,7 +3,10 @@ local T = Angleur_Translate
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local retail = ang.retail
+
+local logicVars = ang.logicVars
 
 local debugChannel = 1
 local colorDebug = CreateColor(0.24, 0.76, 1) -- angleur blue
@@ -23,6 +26,12 @@ local function SetOverrideBindingSpell_Custom(owner, isPriority, key, spell)
     SetOverrideBindingSpell(owner, isPriority, key, spell)
 end
 
+local enum_idToButtonName = {
+    [1] = "title(aka useless)",
+    [2] = "BUTTON2",
+    [3] = "BUTTON1",
+}
+
 
 local erapusuThreshold = 0.3
 local erapusuCounter = 0
@@ -31,10 +40,12 @@ function Angleur_OnUpdate(self, elapsed)
     if erapusuCounter < erapusuThreshold then
         return
     end
-    Angleur_StuckFix()
-    if InCombatLockdown() then return end
-    if AngleurCharacter.sleeping then return end
     erapusuCounter = 0
+    -- Disabled for BETA TEST
+    -- Angleur_StuckFix()
+    if AngleurCharacter.sleeping then return end
+    if InCombatLockdown() then return end
+    if Angleur_IsAddonSecretRestrictedForTypes("Combat", "Encounter", "ChallengeModes", "PvPMatch") then return end
     Angleur_ActionHandler(self)
 end
 
@@ -64,7 +75,7 @@ local function isChosenKeyDown()
     if AngleurConfig.chosenMethod == "doubleClick"  then
         if not AngleurConfig.doubleClickChosenID then
             return false
-        elseif IsKeyDown(angleurDoubleClick.iDtoButtonName[AngleurConfig.doubleClickChosenID]) then
+        elseif IsKeyDown(enum_idToButtonName[AngleurConfig.doubleClickChosenID]) then
             Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("isChosenKeyDown ") .. ": mouse held")
             return true
         end
@@ -101,12 +112,15 @@ local formsTable = {
     [3] = true, -- Travel Form
 }
 local function checkMounted()
-    if IsMounted() then
+    local mounted = IsMounted()
+    mounted = Angleur_ScrubSecret(mounted)
+    if mounted then
         return true
     end
     if playerDruid then
         local form = GetShapeshiftFormID()
-        if formsTable[form] == true then
+        form = Angleur_ScrubSecret(form)
+        if form and formsTable[form] == true then
             return true
         end
     end
@@ -116,7 +130,9 @@ local firstCast = true
 local fishingSpellTable = AngleurRetail_FishingSpellTable
 local fishingSpellTable_MoP = AngleurMoP_FishingSpellTable
 function Angleur_LogicVariableHandler(self, event, unit, ...)
-    local arg4, arg5 = ...
+    if ang.addonLoaded == false then return end
+    local arg4, arg5, arg6 = ...
+    unit, arg4, arg5, arg6 = Angleur_ScrubSecret(unit, arg4, arg5, arg6)
     -- Needed for when player zones into dungeon while mounted. Zone changes but no reload, and mount journal change doesn"t register
     if event == "PLAYER_ENTERING_WORLD" then
         if checkMounted() then 
@@ -130,7 +146,6 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
             end
         end
     elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
-        if issecretvalue(arg4) then return end
         iceFishing = false
         compressedOceanFishing = false
         if arg4 then
@@ -143,7 +158,7 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
                     iceFishing = true
                 elseif string.match(arg4, "%-35591%-") then
                     midFishing = true
-                    EventRegistry:TriggerEvent("Angleur_StartFishing")
+                    pr:TriggerEvent("Angleur_StartFishing")
                 end
             end
             local compressedOcean = string.gsub(arg4, "%-0%-4211%-870%-18037-", "")
@@ -160,11 +175,13 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
                 end
             end
         end
-    elseif event == "UNIT_SPELLCAST_CHANNEL_START" and not issecretvalue(unit) and unit == "player" then
-        if issecretvalue(arg5) then return end
+        -- Call |ActionHandler| right after soft-interact updates to override the regular onUpdate threshold for SNAPPY CASTING right after
+        Angleur_ActionHandler(Angleur)
+    elseif event == "UNIT_SPELLCAST_CHANNEL_START" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg5) and not CheckTable(fishingSpellTable_MoP, arg5) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
+        -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
         --__________________________________________________________________________________________________________________________________
         --                                                  ! PLATER MEASURE !
@@ -185,25 +202,30 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         end
         if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Set("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
         Angleur_RecastReminder_Start(arg5)
-    elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" and not issecretvalue(unit) and unit == "player" then
-        if issecretvalue(arg5) then return end
+    elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg5) and not CheckTable(fishingSpellTable_MoP, arg5) then return end
         Angleur_TempCVars_ToggleUltraFocusAudio(false, "Cast/Reel")
         Angleur_TempCVarHandler:Release("autoLootDefault")
         if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Release("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
         if isChosenKeyDown() == false then
             midFishing = false
-            EventRegistry:TriggerEvent("Angleur_StopFishing")
+            pr:TriggerEvent("Angleur_StopFishing")
+            -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
+            Angleur_ActionHandler(Angleur)
         else
             Angleur_PoolDelayer(1, 0, 0.2, angleurDelayers, function()
                 if isChosenKeyDown() == false then
                     midFishing = false
-                    EventRegistry:TriggerEvent("Angleur_StopFishing")
+                    pr:TriggerEvent("Angleur_StopFishing")
+                    -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
+                    Angleur_ActionHandler(Angleur)
                     return true
                 end
             end, function()
                 midFishing = false
-                EventRegistry:TriggerEvent("Angleur_StopFishing")
+                pr:TriggerEvent("Angleur_StopFishing")
+                -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
+                Angleur_ActionHandler(Angleur)
             end)
         end
         Angleur_RecastReminder_Stop()
@@ -218,6 +240,8 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
                 swimming = false
             end
         end
+        -- Call |ActionHandler| right after mounted updates to override the regular onUpdate threshold for SNAPPY CASTING right after
+        Angleur_ActionHandler(Angleur)
     elseif event == "MOUNT_JOURNAL_USABILITY_CHANGED" then
         -- We NEED the delay. When the event triggers, IsSwimming() sometimes isn't updated yet
         Angleur_PoolDelayer(0.25, 0, 0.05, angleurDelayers, function()
@@ -227,10 +251,12 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
                 swimming = false
             end
         end, nil, "swimChecker-cycle")
-    elseif event == "UNIT_AURA" and not issecretvalue(unit) and unit == "player" then
+    elseif event == "UNIT_AURA" and unit == "player" then
         Angleur_Auras()
         Angleur_ExtraToyAuras()
-        Angleur_ExtraItemAuras()
+        Angleur_ExtraItems_Auras()
+        -- Call |ActionHandler| right after auras update to override the regular onUpdate threshold for SNAPPY CASTING right after
+        Angleur_ActionHandler(Angleur)
     end
 end
 local logicVarFrame = CreateFrame("Frame")
@@ -249,6 +275,8 @@ logicVarFrame:SetScript("OnEvent", Angleur_LogicVariableHandler)
 --**Functions that check Auras**
 --***********[~]**********
 
+local SPELLID_OVERSIZEDBOBBER = 397827
+
 local auraIDHolders = {
     raft = nil,
     oversizedBobber = nil,
@@ -263,7 +291,8 @@ function Angleur_Auras()
     rafted = false
     auraIDHolders.raft = nil
     for i, raft in pairs(angleurToys.raftPossibilities) do
-        if C_UnitAuras.GetPlayerAuraBySpellID(raft.spellID) then 
+        local auraBySpellID = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(raft.spellID))
+        if auraBySpellID then 
             rafted = true
             auraIDHolders.raft = raft.spellID
             --print("Raft is applied")
@@ -273,16 +302,18 @@ function Angleur_Auras()
     --Checks for oversized bobber aura
     oversizedBobbered = false
     auraIDHolders.oversizedBobber = nil
-    if C_UnitAuras.GetPlayerAuraBySpellID(397827) then
+    local auraBySpellID = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(SPELLID_OVERSIZEDBOBBER))
+    if auraBySpellID then
         oversizedBobbered = true
-        auraIDHolders.oversizedBobber = 397827
+        auraIDHolders.oversizedBobber = SPELLID_OVERSIZEDBOBBER
         --print("OVERSIZED is applied")
     end
     --Checks for Crate Bobber aura
     crateBobbered = false
     auraIDHolders.crateBobber = nil
     for i, crateBobber in pairs(angleurToys.crateBobberPossibilities) do
-        if C_UnitAuras.GetPlayerAuraBySpellID(crateBobber.spellID) then 
+        local auraBySpellID = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(crateBobber.spellID))
+        if auraBySpellID then 
             crateBobbered = true
             auraIDHolders.crateBobber = crateBobber.spellID
             --print("Crate bobber is applied")
@@ -294,45 +325,19 @@ function Angleur_ExtraToyAuras()
     --Checks for Extra Toy Auras
     for i, slottedToy in pairs(Angleur_SlottedExtraToys) do
         slottedToy.auraActive = false
-        if C_UnitAuras.GetPlayerAuraBySpellID(slottedToy.spellID) then
+        local auraBySpellID = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(slottedToy.spellID))
+        if auraBySpellID then
             slottedToy.auraActive = true
             --print("Slotted toy aura is active")
         end
     end
 end
---***********[~]**********
-function Angleur_ExtraItemAuras()
-    --Checks for Extra Toy Auras
-    for i=1, ang.extraItems.slotCount, 1 do
-        local slot = Angleur_SlottedExtraItems[i]
-        slot.auraActive = false
-        local spellAuraID
-        if slot.spellID ~= 0 then
-            spellAuraID = slot.spellID
-        elseif slot.macroSpellID ~= 0 then
-            spellAuraID = slot.macroSpellID
-        end
-        if spellAuraID then
-            local spellInfo = C_Spell.GetSpellInfo(spellAuraID)
-            if spellInfo then
-                local name = spellInfo.name
-                --doesn't work
-                --print("Non passive: ", C_UnitAuras.GetPlayerAuraBySpellID(spellAuraID))
-                if C_UnitAuras.GetAuraDataBySpellName("player", name) then
-                    slot.auraActive = true
-                    local link = C_Spell.GetSpellLink(spellAuraID)
-                    Angleur_BetaPrint(debugChannel, colorDebug:WrapTextInColorCode("Angleur_ExtraItemAuras ") .. ": Slotted item/macro aura is active:", link)
-                end 
-            end
-        end
-    end
-end
---***********[~]**********
+
 
 --***********[~]**********
 --**Decides which action to perform**
 --***********[~]**********
--- action = "cast" | "reel" | "clear" | "raft" | "oversized" | "crate" | "extraToy" | "extraItem"
+-- action = "cast" | "recast" | "reel" | "clear" | "raft" | "oversized" | "crate" | "extraToy" | "extraItem"
 local function performAction(self, assignKey, action)
     if action == "cast" then
         SetOverrideBindingSpell_Custom(self, true, assignKey, PROFESSIONS_FISHING)
@@ -347,6 +352,12 @@ local function performAction(self, assignKey, action)
     elseif action == "clear" then
         ClearOverrideBindings(self)
         self.visual.texture:SetTexture("")
+    elseif action == "stop" then
+        -- Clear, then set it to an empty macro to stop the key from functioning
+        ClearOverrideBindings(self)
+        SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
+        self.toyButton:SetAttribute("macrotext", "")
+        self.visual.texture:SetTexture("Interface/AddOns/Angleur/imagesClassic/spell_tailor_defenceup01")
     elseif action == "raft" then
         if AngleurConfig.chosenRaft.name == "Random Raft" then
             retail.toys:PickRandomToy("raft", angleurToys.ownedRafts, angleurToys.selectedRaftTable, false)
@@ -370,15 +381,17 @@ local function performAction(self, assignKey, action)
 end
 -- SetOverrideBindingClick_Custom(self, true, "SPACE", "Angleur_ToyButton")
 function Angleur_ActionHandler(self)
-    --print("WorldFrame Dragging: ", WorldFrame:IsDragging())
+    if AngleurCharacter.sleeping then return end
     if InCombatLockdown() then return end
-    Angleur_UpdateItemsCountdown(false)
+    if Angleur_IsAddonSecretRestrictedForTypes("Combat", "Encounter", "ChallengeModes", "PvPMatch") then return end
+    --print("WorldFrame Dragging: ", WorldFrame:IsDragging())
+    Angleur_ExtraItems_UpdateItemsCountDown(false)
     local assignKey = nil
     if AngleurConfig.chosenMethod == "oneKey" then
         if not AngleurConfig.angleurKey then
             ClearOverrideBindings(self)
             self.visual.texture:SetTexture("")
-            return    
+            return
         end
         assignKey = AngleurConfig.angleurKey
         --                !!!! VERY IMPORTANT !!!!
@@ -389,7 +402,7 @@ function Angleur_ActionHandler(self)
         --__________________________________________________________
     elseif AngleurConfig.chosenMethod == "doubleClick" then
         if angleurDoubleClick.watching then 
-            assignKey = angleurDoubleClick.iDtoButtonName[AngleurConfig.doubleClickChosenID]
+            assignKey = enum_idToButtonName[AngleurConfig.doubleClickChosenID]
         end
     end
     ClearOverrideBindings(self)
@@ -401,15 +414,23 @@ function Angleur_ActionHandler(self)
         return
     end
     
+    
+    if Angleur_TinyOptions.lootProtectionEnabled == true and logicVars.shouldProtectLoot == true then
+        action =  "stop"
+        performAction(self, assignKey, action)
+        Angleur_BetaPrint(debugChannel, "Loot is being protected. Next action blocked.")
+        return
+    end
+
     if midFishing then
-        action =  "reel"
+        action = "reel"
         if AngleurConfig.recastEnabled and AngleurConfig.recastKey then
             action = "recast"
         end
         performAction(self, assignKey, action)
         return
     end
-
+    
     if mounted and Angleur_TinyOptions.allowDismount == false then
         action =  "clear"
         performAction(self, assignKey, action)
@@ -429,12 +450,17 @@ function Angleur_ActionHandler(self)
     -- TLDR: Don't do the usability check, the old approach works well enough :P
     local raftValid = angleurToys.selectedRaftTable.hasToy == true and AngleurConfig.raftEnabled and angleurToys.selectedRaftTable.loaded
     -- Execute & Return Case: Player has rafts enabled + is rafted + the active raft has less than 60 seconds remaining
-    if raftValid and rafted and C_UnitAuras.GetPlayerAuraBySpellID(auraIDHolders.raft) then
-        local remainingAuraDuration = C_UnitAuras.GetPlayerAuraBySpellID(auraIDHolders.raft).expirationTime - GetTime()
-        if remainingAuraDuration < 60 then
-            action =  "raft"
-            performAction(self, assignKey, action)
-            return
+    local auraBySpellID
+    if rafted then auraBySpellID = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(auraIDHolders.raft)) end
+    if raftValid and rafted and auraBySpellID then
+        local expirationTime = Angleur_ScrubSecret(auraBySpellID.expirationTime)
+        if expirationTime then
+            local remainingAuraDuration = auraBySpellID.expirationTime - GetTime()
+            if remainingAuraDuration < 60 then
+                action =  "raft"
+                performAction(self, assignKey, action)
+                return
+            end
         end
     end
     -- Execute & Return Cases(2) for: Release key when Swim + Player Swimming
@@ -460,8 +486,8 @@ function Angleur_ActionHandler(self)
     --______________________________________________________________________________________________________________________________________
 
     -- Why does C_ToyBox.IsToyUsable() cause bug??
-    local _, cooldownOversized = C_Container.GetItemCooldown(angleurToys.selectedOversizedBobberTable.toyID)
-    local oversizedReady = angleurToys.selectedOversizedBobberTable.hasToy == true and AngleurConfig.oversizedEnabled and angleurToys.selectedOversizedBobberTable.loaded and not oversizedBobbered and cooldownOversized == 0
+    local _, cooldownOversized = Angleur_ScrubSecret(C_Container.GetItemCooldown(angleurToys.selectedOversizedBobberTable.toyID))
+    local oversizedReady = angleurToys.selectedOversizedBobberTable.hasToy == true and AngleurConfig.oversizedEnabled and angleurToys.selectedOversizedBobberTable.loaded and not oversizedBobbered and cooldownOversized and cooldownOversized == 0
     if oversizedReady then
         action =  "oversized"
         performAction(self, assignKey, action)
@@ -476,8 +502,8 @@ function Angleur_ActionHandler(self)
         retail.toys:PickRandomToy("bobber", angleurToys.ownedCrateBobbers, angleurToys.selectedCrateBobberTable, false)
     end
     -- Why does C_ToyBox.IsToyUsable() cause bug??
-    local _, cooldownCrate = C_Container.GetItemCooldown(angleurToys.selectedCrateBobberTable.toyID)
-    local crateReady = (AngleurConfig.crateEnabled and not crateBobbered) and (angleurToys.selectedCrateBobberTable.hasToy == true and cooldownCrate == 0) and angleurToys.selectedCrateBobberTable.loaded
+    local _, cooldownCrate = Angleur_ScrubSecret(C_Container.GetItemCooldown(angleurToys.selectedCrateBobberTable.toyID))
+    local crateReady = (AngleurConfig.crateEnabled and not crateBobbered) and (angleurToys.selectedCrateBobberTable.hasToy == true and cooldownCrate and cooldownCrate == 0) and angleurToys.selectedCrateBobberTable.loaded
     if crateReady then
         action =  "crate"
         performAction(self, assignKey, action)
@@ -513,10 +539,10 @@ end
 function Angleur_ActionHandler_ExtraToys(self, assignKey)
     local returnValue = false
     for i, slot in pairs(Angleur_SlottedExtraToys) do
-        local _, cooldown = C_Container.GetItemCooldown(slot.toyID)
-        if slot.name ~= 0 and cooldown == 0 and slot.auraActive == false then
-            local isUsableSpell = C_Spell.IsSpellUsable(slot.spellID)
-            local isUsableToy = C_ToyBox.IsToyUsable(slot.toyID)
+        local _, cooldown = Angleur_ScrubSecret(C_Container.GetItemCooldown(slot.toyID))
+        if slot.name ~= 0 and cooldown and cooldown == 0 and slot.auraActive == false then
+            local isUsableSpell = Angleur_ScrubSecret(C_Spell.IsSpellUsable(slot.spellID))
+            local isUsableToy = Angleur_ScrubSecret(C_ToyBox.IsToyUsable(slot.toyID))
             if isUsableSpell and isUsableToy then
                 SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
                 self.toyButton:SetAttribute("macrotext", "/cast " .. slot.name)
@@ -529,80 +555,20 @@ function Angleur_ActionHandler_ExtraToys(self, assignKey)
     return returnValue
 end
 
-local function checkUsabilityItem(itemID)
-    if not C_Item.IsUsableItem(itemID) then return false end
-    local _, cooldown = C_Container.GetItemCooldown(itemID)
-    if cooldown ~= 0 then return false end
-    local itemCount = C_Item.GetItemCount(itemID)
-    if not (itemCount > 0) then return false end
-    if C_Item.IsEquippableItem(itemID) then
-        if not C_Item.IsEquippedItem(itemID) then return false end
-    end
-    return true
-end
-local function parseMacroConditions(macroBody)
-    local returnValue = 0
-    for conditionBracket in string.gmatch (macroBody, "(%[.-%])") do
-        if SecureCmdOptionParse(conditionBracket) == nil then
-            if returnValue == 0 then
-                returnValue = false
-            end
-        else
-            returnValue = true
-        end
-    end
-    if returnValue == 0 then
-        returnValue = true
-    end
-    return returnValue
-end
-local function checkConditions(self, slot, assignKey)
-    if slot.delay ~= 0 and slot.delay ~= nil then
-        if slot.remainingTime ~= 0 then
-            return false
-        end
-    end
-    if slot.name ~= 0 and slot.auraActive == false then
-        if checkUsabilityItem(slot.itemID) == false then return false end
-        SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
-        self.toyButton:SetAttribute("macrotext", "/cast " .. slot.name)
-        self.visual.texture:SetTexture(slot.icon)
-        return true
-    elseif slot.macroName ~= 0 then
-        if slot.macroBody == "" then return false end
-        if slot.macroItemID ~= 0 and slot.macroItemID ~= nil then
-            if checkUsabilityItem(slot.macroItemID) == false then return false end
-        end
-        if slot.macroSpellID ~= 0 and C_Spell.DoesSpellExist(slot.macroSpellID) and C_Spell.IsSpellUsable(slot.macroSpellID) then
-            local spellCooldown = C_Spell.GetSpellCooldown(slot.macroSpellID).duration
-            if spellCooldown ~= 0 or slot.auraActive == true then return false end
-            if parseMacroConditions(slot.macroBody) == true then
-                SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
-                self.toyButton:SetAttribute("macrotext", slot.macroBody)
-                self.visual.texture:SetTexture(slot.macroIcon)
-                return true
-            end
-        end
-    end
-end
-function Angleur_ActionHandler_ExtraItems(self, assignKey)
-    local returnValue = false
-    for i=1, ang.extraItems.slotCount, 1 do
-        if checkConditions(self, Angleur_SlottedExtraItems[i], assignKey) == true then return true end
-    end
-    return returnValue
-end
+
 --***********[~]**********
+local AURASPELLID_FISHINGFORATTENTION = 394009
 
 function Angleur_FishingForAttentionAura()
     if InCombatLockdown() then return end
-    local fishingAura = C_UnitAuras.GetPlayerAuraBySpellID(394009)
+    if Angleur_IsAddonSecretRestrictedForTypes("Combat", "Encounter", "ChallengeModes", "PvPMatch") then return end
+    local fishingAura = Angleur_ScrubSecret(C_UnitAuras.GetPlayerAuraBySpellID(AURASPELLID_FISHINGFORATTENTION))
     if not fishingAura then return end
     local slots = {C_UnitAuras.GetAuraSlots("player", "HELPFUL|CANCELABLE", 20)}
-    if not slots then return end
+    if not slots or Angleur_IsSecret(slots) then return end
     for i, v in pairs(slots) do
-        local aura = C_UnitAuras.GetBuffDataByIndex("player", i)
-        if aura and aura.spellId == 394009 then 
+        local aura = Angleur_ScrubSecret(C_UnitAuras.GetBuffDataByIndex("player", i))
+        if aura and not Angleur_IsSecret(aura.spellId) and aura.spellId == AURASPELLID_FISHINGFORATTENTION then 
             CancelUnitBuff("player", i)
         end
     end
@@ -626,7 +592,7 @@ function Angleur_SetSleep()
             Angleur_TempCVarHandler:Release("Sound_EnableSoundWhenGameIsInBG")
         end
         Angleur_FishingForAttentionAura()
-        EventRegistry:TriggerEvent("Angleur_Sleep")
+        pr:TriggerEvent("Angleur_Sleep")
     elseif AngleurCharacter.sleeping == false then
         Angleur.visual.texture:SetDesaturated(false)
         Angleur.configPanel.tab1:DesaturateHierarchy(0)
@@ -641,7 +607,7 @@ function Angleur_SetSleep()
         if ang.loadedPlugins.undang then
             AngleurUnderlight_AngleurWakeUpPing()
         end
-        EventRegistry:TriggerEvent("Angleur_Wake")
+        pr:TriggerEvent("Angleur_Wake")
     end
     Angleur_SetMinimapSleep()
 end

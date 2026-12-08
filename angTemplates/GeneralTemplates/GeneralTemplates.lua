@@ -38,7 +38,7 @@ end
 function Legolando_PictureTooltipMixin:OnHide()
     self.texture:SetTexture(nil)
     self.texture:ClearAllPoints()
-    self:ResetPadding()    
+    self:ResetPadding()
 end
 
 
@@ -57,7 +57,7 @@ end
 
 Angleur_CombatWeaponSwapButtonMixin = {};
 
-local function isEquipItemValid(itemInfo)
+local function _isEquipItemValid(itemInfo)
     if C_Item.IsEquippableItem(itemInfo) == false then return false end
     if C_Item.GetItemCount(itemInfo) < 1 then return false end
     return true
@@ -68,7 +68,7 @@ function Angleur_CombatWeaponSwapButtonMixin:setMacro(swapTable)
     local _, firstLink = next(swapTable)
     local macroBody = ""
     for location, link in pairs(swapTable) do
-        if isEquipItemValid(link) then
+        if _isEquipItemValid(link) then
             local name = C_Item.GetItemNameByID(link)
             Angleur_BetaPrint(4, "Angleur_CombatWeaponSwapButtonMixin: ", name)
             macroBody = macroBody .. "/equipslot " .. location .. " " .. name .. "\n"
@@ -80,4 +80,33 @@ function Angleur_CombatWeaponSwapButtonMixin:setMacro(swapTable)
     self:Show()
     local colorPurple = CreateColor(0.64, 0.3, 0.71)
     Angleur_BetaPrint(4, colorPurple:WrapTextInColorCode("Angleur_CombatWeaponSwapButtonMixin: ") .. "setMacro: MACRO TEXT\n" , macroBody)
+end
+
+ExtraItemButtonMixin = {}
+
+function ExtraItemButtonMixin:OnLoad()
+    local collapseFrame = self.collapseFrame
+    collapseFrame.expandButton:SetSize(18, 12)
+    collapseFrame:Init(nil, "Down")
+    local popup = self.collapseFrame.popup
+    popup:AdjustPointsOffset(3, 1)
+    popup:SetSize(130, 80)
+    popup.delayOffsetSlider = CreateFrame("Slider", popup:GetDebugName() .. "_DelayOffsetSlider", popup, "Legolando_SliderColorFillTemplate_Angleur")
+    local delayOffsetSlider = popup.delayOffsetSlider
+    delayOffsetSlider:SetSize(62, 10)
+    delayOffsetSlider:SetScale(0.9)
+    delayOffsetSlider:SetOrientation("HORIZONTAL")
+    delayOffsetSlider:SetPoint("TOPLEFT", popup, "TOPLEFT", 17, -32)
+    delayOffsetSlider.editBox:SetScale(0.9)
+    delayOffsetSlider.editBox:AdjustPointsOffset(0, 1)
+    
+    local newTexture3 = self.collapseFrame:CreateTexture("Angleur_NewTexture3", "ARTWORK")
+    newTexture3:SetTexture("Interface/AddOns/Angleur/images/newfeature.png")
+    newTexture3:SetSize(28, 24)
+    newTexture3:SetPoint("LEFT", self.collapseFrame.expandButton, "RIGHT", 0, 0)
+
+    local newTexture4 = self.collapseFrame.popup:CreateTexture("Angleur_NewTexture4", "ARTWORK")
+    newTexture4:SetTexture("Interface/AddOns/Angleur/images/newfeature.png")
+    newTexture4:SetSize(48, 24)
+    newTexture4:SetPoint("BOTTOMRIGHT", self.collapseFrame.popup, "BOTTOMRIGHT", -8, 8)
 end

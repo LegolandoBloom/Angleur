@@ -6,7 +6,7 @@
             <OnLoad function="Angleur_OnLoad"/>
         </Scripts>
         <Frames>
-            <Button name="$parent_Visual" parentKey="visual" clampedToScreen="true" FrameStrata="MEDIUM" toplevel="true" inherits="ActionButtonTemplate" hidden="false">
+            <Button name="$parent_Visual" mixin="Angleur_VisualMixin" parentKey="visual" clampedToScreen="true" FrameStrata="MEDIUM" toplevel="true" inherits="ActionButtonTemplate" hidden="false">
                 <Size x="45" y="45"/>
                 <Anchors>
                     <Anchor point="CENTER" relativeTo="UIParent" relativePoint="CENTER"/>
@@ -27,92 +27,12 @@
                     </Layer>
                 </Layers>
                 <Scripts>
-                    <OnEnter>
-                        self.closeButton:Show()
-                        if not self:IsDragging() then
-                            local T = Angleur_Translate
-                            GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 45)
-                            local colorBlu = CreateColor(0.61, 0.85, 0.92)
-                            local colorWhite = CreateColor(1, 1, 1)
-                            if AngleurCharacter.sleeping == false then
-                                GameTooltip:AddLine(T["Angleur Visual Button"], 0.6, 0.85, 0.91)
-                                GameTooltip:AddLine(T["Shows what your next key press\nwill do. Not meant to be clicked."], 1, 1, 1, true)
-                                GameTooltip:AddLine(" ")
-                                if AngleurConfig.chosenMethod == "doubleClick" then
-                                    GameTooltip:AddLine(T["Fishing Mode: " .. colorBlu:WrapTextInColorCode("Double Click\n")], 1, 1, 1)
-                                elseif AngleurConfig.chosenMethod == "oneKey" then
-                                    GameTooltip:AddLine(T["Fishing Mode: " .. colorBlu:WrapTextInColorCode("One Key")], 1, 1, 1)
-                                    if AngleurConfig.angleurKey then
-                                        GameTooltip:AddLine(colorWhite:WrapTextInColorCode(T["Key set to "]) .. AngleurConfig.angleurKey .. "\n ")
-                                    else
-                                        GameTooltip:AddLine(T["One-Key NOT SET! To set,\nopen config menu with:"], 1, 0, 0, true)
-                                        GameTooltip:AddLine("/angleur")
-                                        GameTooltip:AddLine(T[" or\n"], 1, 1, 1, true)
-                                        GameTooltip:AddLine("/angang\n ")
-                                    end
-                                end
-                                GameTooltip:AddLine(T["Right Click to temporarily put Angleur to sleep. zzz..."], 0.8, 0.8, 0.8, true)
-                            elseif AngleurCharacter.sleeping == true then
-                                GameTooltip:AddLine(T["Sleeping. Zzz...\n"], 1, 1, 1, true)
-                                GameTooltip:AddLine(T[colorWhite:WrapTextInColorCode("\nEquip a ") .. "Fishing Pole\n"])
-                                GameTooltip:AddLine(T["\nor"], 1, 1, 1)
-                                GameTooltip:AddLine(T["\nRight-Click"])
-                                GameTooltip:AddLine(T["\nto wake Angleur!"], 1, 1, 1, true)
-                                self.sleep:SetPoint("TOPRIGHT", "GameTooltip", "TOPRIGHT", -15, 0)
-                                self.sleep:Show()
-                            end
-                            GameTooltip:Show()
-                        end
-                    </OnEnter>
-                    <OnLeave>
-                        if not self:IsMouseOver() then
-                            self.closeButton:Hide()
-                        end
-                        GameTooltip:Hide()
-                        if self.sleep:IsShown() then
-                            self.sleep:Hide()
-                        end
-                    </OnLeave>
-                    <OnClick>
-                        if button == "RightButton" and down == true then
-                                if InCombatLockdown() then
-                                    print(Angleur_Translate["Can't change sleep state in combat."])
-                                    return
-                                end
-                                if UnitIsDeadOrGhost("player") then
-                                    print(Angleur_Translate["Can't change sleep state while in ghost form."])
-                                    return
-                                end
-                                local colorBlu = CreateColor(0.61, 0.85, 0.92)
-                                if AngleurCharacter.sleeping == true then
-                                    AngleurCharacter.sleeping = false
-                                    Angleur_SetSleep()
-                                    Angleur_EquipAngleurSet(true)
-                                    print(colorBlu:WrapTextInColorCode("Angleur: ") .. "Awake.")
-                                elseif AngleurCharacter.sleeping == false then
-                                    AngleurCharacter.sleeping = true
-                                    Angleur_SetSleep()
-                                    Angleur_UnequipAngleurSet()
-                                    print(colorBlu:WrapTextInColorCode("Angleur: ") .. "Sleeping.")
-                                end
-                                
-                        end
-                    </OnClick>
-                    <OnDoubleClick>
-                        if button == "LeftButton" then 
-                            self:GetParent().configPanel:Show() 
-                        end
-                    </OnDoubleClick>
+                    <OnEnter method="OnEnter"/>
+                    <OnLeave method="OnLeave"/>
+                    <OnClick method="OnClick"/>
+                    <OnDoubleClick method="OnDoubleClick"/>
                 </Scripts>
                 <Frames>
-                    <Frame name="$parent_Sleep" parentKey="sleep" frameStrata="TOOLTIP" inherits="Angleur_SleepAnimTemplate" hidden="true">
-                        <Size x="52" y="52"/>
-                        <Scripts>
-                            <OnLoad>
-                                self.texture:SetSize(52, 52)
-                            </OnLoad>
-                        </Scripts>
-                    </Frame>
                     <Button name="$parent_CloseButton" parentKey = "closeButton" inherits="UIPanelCloseButton" hidden="true">
                         <Anchors>
                             <Anchor point = "CENTER" relativeTo="$parent" relativePoint="TOPRIGHT" x="-2" y="-2"/>
@@ -139,43 +59,17 @@
                     </PreClick>
                 </Scripts>
             </Button>
-            <Frame name="$parent_ConfigPanel" parentKey="configPanel" toplevel="true" clampedToScreen="true" FrameStrata="MEDIUM" inherits="BasicFrameTemplateWithInset" hidden="true">
+            <Frame name="$parent_ConfigPanel" parentKey="configPanel" mixin="Angleur_ConfigPanelMixin" toplevel="true" clampedToScreen="true" FrameStrata="MEDIUM" inherits="BasicFrameTemplateWithInset" hidden="true">
                 <Size x="300" y="430"/>
                 <Anchors>
                     <Anchor point="CENTER" relativeTo="UIParent" relativePoint="LEFT" x="500" y="100"/>
                 </Anchors>
                 <Scripts>
-                    <OnLoad>
-                        tinsert(UISpecialFrames, self:GetName())
-                        self.TitleText:SetText(Angleur_Translate["Angleur Configuration"])
-                        self.wakeUpButton.text:SetText(Angleur_Translate["Wake!"])
-                        self:SetMovable(true)
-                        self:RegisterForDrag("LeftButton")
-                    </OnLoad>
-                    <OnMouseDown>
-                        self:Raise()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnMouseDown>
-                    <OnDragStart>
-                        self:StartMoving()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnDragStart>
-                    <OnDragStop>
-                        self:StopMovingOrSizing()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnDragStop>
-                    <OnShow>
-                        if AngleurCharacter.sleeping == true then
-                            self.wakeUpButton:Show()
-                            self.wakeUpButton.sleep:Show()
-                        end
-                    </OnShow>
+                    <OnLoad method="OnLoad"/>
+                    <OnMouseDown method="OnMouseDown"/>
+                    <OnDragStart method="OnDragStart"/>
+                    <OnDragStop method="OnDragStop"/>
+                    <OnShow method="OnShow"/>
                 </Scripts>
                 <Layers>
                     <Layer level="OVERLAY">
@@ -346,7 +240,7 @@
                                                     </Frame>
                                                 </Frames>
                                             </Button>
-                                            <Button name="$parent_DoubleClick" parentKey="doubleClick" inherits="ActionButtonTemplate">
+                                            <Button name="$parent_DoubleClick" parentKey="doubleClick" inherits="ActionButtonTemplate" flattenRenderLayers="true">
                                                 <Size x="46" y="46"/>
                                                 <Anchors>
                                                     <Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPRIGHT" x="-35" y="-35"/>
@@ -418,19 +312,13 @@
                                             </Button>
                                         </Frames>
                                     </Frame>
-                                    <Button name="$parent_ReturnButton" parentKey="returnButton" inherits="UIPanelButtonTemplate" hidden="true">
+                                    <Button name="$parent_ReturnButton" mixin="Angleur_Visual_ReturnButtonMixin" parentKey="returnButton" inherits="UIPanelButtonTemplate" hidden="true">
                                         <Size x="100" y="42"/>
                                         <Anchors>
                                             <Anchor point="TOPRIGHT" relativeTo="$parent_FishingMethod" relativePoint="BOTTOMRIGHT" x="0" y="-13"/>
                                         </Anchors>
                                         <Scripts>
-                                            <OnClick>
-                                                if AngleurConfig.visualHidden == true then
-                                                    Angleur_VisualReset(self, -75, -2, true)
-                                                    Angleur_CreateWeaponSwapFrames()
-                                                    self:Hide()
-                                                end
-                                            </OnClick>
+                                            <OnClick method="OnClick"/>
                                         </Scripts>
                                         <Layers>
                                             <Layer level="ARTWORK">
@@ -511,7 +399,11 @@
                                         <Scripts>
                                             <OnClick>
                                                 if InCombatLockdown() then return end
-                                                ToggleCharacter("PaperDollFrame")
+                                                if CharacterFrame:IsShown() then
+                                                    HideUIPanel(CharacterFrame)
+                                                else
+                                                    ShowUIPanel(CharacterFrame)
+                                                end
                                             </OnClick>
                                         </Scripts>
                                     </Button>
@@ -592,24 +484,29 @@
                                     <Anchor point="CENTER" relativeTo="Angleur_ConfigPanel" relativePoint="CENTER"/>
                                 </Anchors>
                                 <Frames>
+                                    <Frame name="$parent_LootProtection" parentKey="lootProtection" inherits="CheckboxFrameTemplate_Angleur">
+                                        <Anchors>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="20" y="-40"/>
+                                        </Anchors>
+                                    </Frame>
                                     <Frame name="$parent_Dismount" parentKey="dismount" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-40"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-70"/>
                                         </Anchors>
                                     </Frame>
                                     <Frame name="$parent_PoleSleep" parentKey="poleSleep" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-67"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-100"/>
                                         </Anchors>
                                     </Frame>
                                     <Frame name= "$parent_DoubleClickWindow" parentKey="doubleClickWindow" inherits="AngleurClassic_SliderAndEditControlTemplate">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="20" y="-100"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="20" y="-130"/>
                                         </Anchors>
                                     </Frame>
                                     <Frame name= "$parent_VisualSize" parentKey="visualSize" inherits="AngleurClassic_SliderAndEditControlTemplate">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="20" y="-140"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="20" y="-160"/>
                                         </Anchors>
                                         <Frames>
                                             <Frame name="$parent_ButtonHolder" parentKey="buttonHolder">
@@ -632,23 +529,23 @@
                                     </Frame>
                                     <Frame name="$parent_ShowMinimapButton" parentKey="showMinimapButton" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-215"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-240"/>
                                         </Anchors>
                                     </Frame>
                                     <Frame name="$parent_LoginMessages" parentKey="loginMessages" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-253"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-278"/>
                                         </Anchors>
                                     </Frame>
                                     <Frame name="$parent_DebugMode" parentKey="debugMode" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>
-                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-280"/>
+                                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-303"/>
                                         </Anchors>
                                     </Frame>
                                     <Button name="$parent_Defaults" parentKey="defaults" inherits="GameMenuButtonTemplate">
                                         <Size x="72" y="42"/>
                                         <Anchors>
-                                            <Anchor point="BOTTOMRIGHT" relativeTo="$parent" relativePoint="BOTTOMRIGHT" x="-15" y="88"/>
+                                            <Anchor point="BOTTOMRIGHT" relativeTo="$parent" relativePoint="BOTTOMRIGHT" x="-15" y="73"/>
                                         </Anchors>
                                     </Button>
                                     <Button name="$parent_RedoTutorial" parentKey="redoTutorial" inherits="UIPanelSquareButton">
@@ -716,16 +613,11 @@
                             </Layer>
                         </Layers>
                         <Frames>
-                            <Frame name="$parent_Sleep" parentKey="sleep" toplevel="true" inherits="Angleur_SleepAnimTemplate" hidden="true">
+                            <Frame name="$parent_Sleep" parentKey="sleep" inherits="Legolando_SleepAnimFrameTemplate_Angleur">
                                 <Size x="42" y="42"/>
                                 <Anchors>
                                     <Anchor point="LEFT" relativeTo="$parent_Lego" relativePoint="RIGHT" x="-15" y="10"/>
                                 </Anchors>
-                                <Scripts>
-                                    <OnLoad>
-                                        self.texture:SetSize(42, 42)
-                                    </OnLoad>
-                                </Scripts>
                             </Frame>
                         </Frames>
                     </Button>

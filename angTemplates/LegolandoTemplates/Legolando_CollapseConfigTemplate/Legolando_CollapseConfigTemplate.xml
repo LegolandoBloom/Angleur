@@ -1,7 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
 
-    <!-- REQUIRES Legolando_SimpleSquareButtonTemplate TO WORK -->
+    <!-- REQUIRES Legolando_SimpleButtonTemplates TO WORK -->
 
     <Script file="Legolando_CollapseConfigTemplate.lua"/>
 
@@ -129,8 +129,9 @@
         </Scripts>
     </Frame>
 
-
-    <Frame name="Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur" setAllPoints="true" virtual="true">
+    
+    <!-- FIXED? ==> Removed setAllPoints="true", no longer need to bury the border into a child frame for it to work, can just make the main frame inherit the template -->
+    <Frame name="Legolando_FixedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
       <Layers>
         <Layer level="BACKGROUND">
           <Texture parentKey="TopLeftCorner" atlas="UI-Frame-DiamondMetal-CornerTopLeft" useAtlasSize="true">
@@ -181,7 +182,7 @@
       </Layers>
     </Frame>
 
-    <Frame name="Legolando_PortedSecureDialogBorderTemplate_Angleur" inherits="Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
+    <Frame name="Legolando_PortedSecureDialogBorderTemplate_Angleur" inherits="Legolando_FixedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
       <Layers>
         <Layer level="BACKGROUND" textureSubLevel="-5">
           <!-- TODO: Convert this to atlas -->
@@ -195,7 +196,7 @@
       </Layers>
     </Frame>
  
-    <Frame name="Legolando_PortedSecureDialogBorderDarkTemplate_Angleur" inherits="Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
+    <Frame name="Legolando_PortedSecureDialogBorderDarkTemplate_Angleur" inherits="Legolando_FixedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
       <Layers>
         <Layer level="BACKGROUND" textureSubLevel="-5">
           <!-- TODO: Convert this to atlas -->
@@ -209,7 +210,7 @@
       </Layers>
     </Frame>
  
-    <Frame name="Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur" inherits="Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
+    <Frame name="Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur" inherits="Legolando_FixedSecureDialogBorderNoCenterTemplate_Angleur" virtual="true">
       <Layers>
         <Layer level="BACKGROUND" textureSubLevel="-5">
           <Texture parentKey="Bg">
@@ -246,15 +247,116 @@
             </OnHide>
         </Scripts>
         <Frames>
-            <Frame name="$parent_Popup" parentKey="popup" hidden="true" enableMouse="true">
+            <!-- Options: Legolando_PortedSecureDialogBorderTemplate_Angleur | Legolando_PortedSecureDialogBorderDarkTemplate_Angleur | Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur | Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur -->
+            <Frame name="$parent_Popup" parentKey="popup" hidden="true" enableMouse="true" flattenRenderLayers="true" inherits="Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur">
                 <Size x="300" y="150"/>
                 <Anchors>
                     <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPRIGHT" x="0" y="0"/>
                 </Anchors>
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="title" inherits="GameFontNormal" text="Template Title">
+                            <Anchors>
+                                <Anchor point="TOPLEFT" x="18" y="-19"/>
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+                <Frames>
+                    <Frame name="$parent_Tabs" parentKey="tabs" inherits="Legolando_PortedTabSystemTemplate_Angleur">    
+                        <Size x="1" y="1"/>
+                        <Anchors>
+                            <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="BOTTOMLEFT" x="8" y="6"/>
+                        </Anchors>
+                        <KeyValues>
+                            <KeyValue key="spacing" value="0.1" type="number"/>
+                        </KeyValues>
+                    </Frame>
+                    <Button parentKey="$parent.CloseButton" inherits="UIPanelCloseButton">
+                        <Anchors>
+                            <Anchor point="TOPRIGHT" x="-2" y="-2"/>
+                        </Anchors>
+                    </Button>
+                </Frames>
+            </Frame>
+        </Frames>
+    </Button>
+
+    <Frame name="Legolando_CollapseConfigTemplate2_Angleur" mixin="Legolando_CollapseConfigMixin2_Angleur" flattenRenderLayers="true" virtual="true">
+        <Size x="1" y="1"/>
+        <KeyValues>
+            <KeyValue key="savedVarTable" value="" type="table"/>
+            <KeyValue key="hideWhenClickingOut" value="true" type="boolean"/>
+        </KeyValues>                   
+        <Frames>
+             <!-- Options: Legolando_PortedSecureDialogBorderTemplate_Angleur | Legolando_PortedSecureDialogBorderDarkTemplate_Angleur | Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur | Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur -->
+            <Frame name="$parent_Popup" parentKey="popup" hidden="true" enableMouse="true" inherits="Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur">
+                <Size x="300" y="150"/>
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="-15" y="-3"/>
+                </Anchors>
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="title" inherits="GameFontNormal" text="">
+                            <Anchors>
+                                <Anchor point="TOPLEFT" x="18" y="-19"/>
+                            </Anchors>
+                        </FontString>
+                        <Texture parentKey="buttonUnderlay" setAllPoints="false">
+                            <!-- <Color r="0.87" g="0.65" b="0.13"/> -->
+                            <Color r="0" g="0" b="0"/>
+                            <Size x="5" y="5"/>
+                            <Anchors>
+                                <Anchor point="TOPLEFT" x="0" y="0"/>
+                            </Anchors>
+                        </Texture>
+                    </Layer>
+                    <Layer level="OVERLAY">
+                        <Texture parentKey="debug_RealPopupTextureBorders" setAllPoints="false" hidden="true">
+                            <Color r="1" g="0" b="0" a="0.2"/>
+                            <Size x="1" y="1"/>
+                            <Anchors>
+                                <Anchor point="TOPLEFT" x="0" y="0"/>
+                            </Anchors>
+                        </Texture>
+                        <Texture parentKey="debug_intersectionBorders" setAllPoints="false" hidden="true">
+                            <Color r="0" g="1" b="0" a="1"/>
+                            <Size x="1" y="1"/>
+                            <Anchors>
+                                <Anchor point="TOPLEFT" x="0" y="0"/>
+                            </Anchors>
+                        </Texture>
+                    </Layer>
+                </Layers>
                 <Scripts>
                     <OnShow>
-                        self.Border:Raise()
+                        self:RegisterEvent("GLOBAL_MOUSE_DOWN")
                     </OnShow>
+                    <OnHide>
+                        self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+                    </OnHide>
+                    <OnEvent>
+                        if not self:GetParent().hideWhenClickingOut then return end
+                        if event == "GLOBAL_MOUSE_DOWN" then
+                            if not self:IsShown() then return end
+                            if self:IsMouseOver() then return end
+                            local tabs = self.tabs.tabs
+                            local tabCount = #tabs
+                            <!--   &lt; IS ESCAPE FOR '<'   -->
+                            if tabCount &lt; 1 then
+                                self:Hide()
+                                return
+                            end
+                            for i=1, tabCount, 1 do
+                                local tabButton = tabs[i]
+                                if tabButton and tabButton:IsMouseOver() then return end
+                            end
+                            self:Hide()
+                        end
+                    </OnEvent>
+                    <OnHide>
+                        self:GetParent().expandButton:SetState(false)
+                    </OnHide>
                 </Scripts>
                 <Frames>
                     <Frame name="$parent_Tabs" parentKey="tabs" inherits="Legolando_PortedTabSystemTemplate_Angleur">    
@@ -266,27 +368,45 @@
                             <KeyValue key="spacing" value="0.1" type="number"/>
                         </KeyValues>
                     </Frame>
-                    <!-- Options: Legolando_PortedSecureDialogBorderTemplate_Angleur | Legolando_PortedSecureDialogBorderDarkTemplate_Angleur | Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur | Legolando_PortedSecureDialogBorderNoCenterTemplate_Angleur -->
-                    <Frame parentKey="Border" inherits="Legolando_PortedSecureDialogBorderOpaqueTemplate_Angleur">
-                        <Layers>
-                            <Layer level="ARTWORK">
-                                <FontString parentKey="title" inherits="GameFontNormal" text="Template Title">
-                                    <Anchors>
-                                        <Anchor point="TOPLEFT" x="18" y="-19"/>
-                                    </Anchors>
-                                </FontString>
-                            </Layer>
-                        </Layers>
-                    </Frame>
-                    <Button parentKey="$parent.CloseButton" inherits="UIPanelCloseButton">
-                        <Anchors>
-                            <Anchor point="TOPRIGHT" x="-2" y="-2"/>
-                        </Anchors>
-                    </Button>
                 </Frames>
             </Frame>
+            <Button name="$parent_ExpandButton" parentKey="expandButton" inherits="Legolando_SimpleArrowPopoutButtonTemplate_Angleur">
+                <Size x="28" y="24"/>
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="0" y="0"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick inherit="append">
+                        local parent = self:GetParent()
+                        if parent.popup:IsShown() then
+                            parent.popup:Hide()
+                        else
+                            parent.popup:Show()
+                        end
+                    </OnClick>
+                    <OnHide>
+                        self:GetParent().popup:Hide()
+                    </OnHide>
+                    <OnEnter>
+                        if not self.tooltipTitleText then return end
+                        local anchorTable = self.tooltipAnchorTable
+                        if not anchorTable then 
+                            anchorTable = {[1]= "ANCHOR_BOTTOMLEFT", [2] = 45, [3] = 0} 
+                        end
+                        local tooltipBody = self.tooltipBodyText
+                        if not tooltipBody then tooltipBody = "" end
+                        GameTooltip:SetOwner(self, anchorTable[1], anchorTable[2], anchorTable[3])
+                        GameTooltip:AddLine(self.tooltipTitleText)
+                        GameTooltip:AddLine(tooltipBody)
+                        GameTooltip:Show()
+                    </OnEnter>
+                    <OnLeave>
+                        GameTooltip:Hide()
+                    </OnLeave>
+                </Scripts>
+            </Button>
         </Frames>
-    </Button>
+    </Frame>
     <!-- ____________________________________[2]______________________________________________ -->
     <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
 </Ui>

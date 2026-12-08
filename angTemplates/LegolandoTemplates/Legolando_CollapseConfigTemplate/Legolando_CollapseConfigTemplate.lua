@@ -16,6 +16,9 @@ local function getFolderPath()
     return afterRemoval
 end
 
+local LU = LegolandoUtil
+local LR = LU.Rect
+
 -- ____________________________________[1]______________________________________________
 --       Templates Ported directly from Blizzard's FrameXML, for classic parity
 -- ____________________________________[1]______________________________________________
@@ -272,6 +275,101 @@ function Legolando_CollapseConfigMixin_Angleur:Init(tabNames)
 end
 
 function Legolando_CollapseConfigMixin_Angleur:Update()
+    local teeburu = self.savedVarTable
+    if not teeburu then
+        print("checkbox parent doesn't have a saved variable table attached")
+        return
+    end
+    local children = {self.popup:GetChildren()}
+    for i, child in pairs(children) do
+        if child:GetObjectType() == "CheckButton" and child.reference then
+            local savedVar = teeburu[child.reference]
+            if savedVar then
+                if savedVar == true then
+                    child:SetChecked(true)
+                elseif savedVar == false then
+                    child:SetChecked(false)
+                end
+            end
+        end
+    end
+end
+
+
+Legolando_CollapseConfigMixin2_Angleur = {}
+
+
+local clipXBoth = 4
+local clipYBoth = 6
+function Legolando_CollapseConfigMixin2_Angleur:PlaceExpandButtonUnderlayOnIntersection(expandLeft, expandRight, expandTop, expandBottom)
+	local popup = self.popup
+	local expandButton = self.expandButton
+	-- If we haven't set a point to the frame upon :Init(), :SetExpandButtonUnderlayRect will need to be called manually afterward
+	if not self:GetRect() then 
+		-- local _, relativeTo = self:GetPoint()
+		-- print(relativeTo:GetDebugName())
+		return
+	end
+
+	-- Setting: "ignoreParentScale = true" to the textures in this xml template doesn't work for some reason(specific to this case, don't know why), so leaving this one 
+	-- Do popup.buttonUnderlay:SetIgnoreParentScale(true) here if you want to set. Though we won't do that for the current implementation
+	
+	popup.buttonUnderlay:ClearAllPoints()
+	
+	local popupRect = {popup:GetRect()}
+	local popupClippedRect =  LR.GetClippedFrameRectForActualTextureSize(popupRect, clipXBoth, clipXBoth, clipYBoth, clipYBoth)
+	local intersectionRect = LR.GetIntersectionRectFromRects(popupClippedRect, {expandButton:GetRect()})
+	if not intersectionRect then return end
+	-- Relate intersectionRect to the Unclipped version of popupRect so we can directly anchor without taking clip into account.
+	local relative_topLeftOffsets = LR.GetOffsetFromRelateRect1ToRect2(intersectionRect, popupRect, "TOPLEFT", "TOPLEFT")
+	local relative_bottomRightOffsets = LR.GetOffsetFromRelateRect1ToRect2(intersectionRect, popupRect, "BOTTOMRIGHT", "BOTTOMRIGHT")
+	--________________ DEBUG ONLY ________________ 
+	popup.debug_RealPopupTextureBorders:ClearAllPoints()
+	popup.debug_intersectionBorders:ClearAllPoints()
+	popup.debug_intersectionBorders:SetPoint("TOPLEFT", popup, "TOPLEFT", relative_topLeftOffsets.x, relative_topLeftOffsets.y)
+	popup.debug_intersectionBorders:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", relative_bottomRightOffsets.x, relative_bottomRightOffsets.y)
+	local relative_popupTextureBordersOffsets = LR.GetOffsetFromRelateRect1ToRect2(popupClippedRect, popupRect, "TOPLEFT", "TOPLEFT")
+	popup.debug_RealPopupTextureBorders:SetPoint("TOPLEFT", popup, "TOPLEFT", relative_popupTextureBordersOffsets.x, relative_popupTextureBordersOffsets.y)
+	popup.debug_RealPopupTextureBorders:SetSize(popupClippedRect[3], popupClippedRect[4])
+	--____________________________________________
+	popup.buttonUnderlay:SetPoint("TOPLEFT", popup, "TOPLEFT", relative_topLeftOffsets.x - (expandLeft or 0), relative_topLeftOffsets.y + (expandTop or 0))
+	popup.buttonUnderlay:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", relative_bottomRightOffsets.x + (expandRight or 0), relative_bottomRightOffsets.y - (expandBottom or 0))
+end
+
+function Legolando_CollapseConfigMixin2_Angleur:Init(tabNames, expandTo)
+    if tabNames and next(tabNames) ~= nil then
+        local tabs = self.popup.tabs
+        for i, name in ipairs(tabNames) do
+            tabs:AddTab(name)
+        end
+        local function tabSelectedCallback(tabID)
+            local children = {self.popup:GetChildren()}
+            for i, v in pairs(children) do
+                local id = v:GetID()
+                if id and id ~= 0 then
+                    if id == tabID then
+                        v:Show()
+                    else
+                        v:Hide()
+                    end
+                end
+            end
+            -- if tabID == 1 then
+            --     print("this is tab 1")
+            -- elseif tabID == 2 then
+            --     print("this is tab 2")
+            -- elseif tabID == 3 then
+            --     print("this is tab 3")
+            -- end
+        end
+        tabs:SetTabSelectedCallback(tabSelectedCallback)
+        tabs:SetTab(1)
+    end
+	self.expandButton:SetRotate(expandTo)
+	self:PlaceExpandButtonUnderlayOnIntersection()
+end
+
+function Legolando_CollapseConfigMixin2_Angleur:Update()
     local teeburu = self.savedVarTable
     if not teeburu then
         print("checkbox parent doesn't have a saved variable table attached")

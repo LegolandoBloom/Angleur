@@ -5,7 +5,7 @@
 ## Version: Angleur Classic @project-version@
 ## Author: LegolandoBloom
 ## SavedVariables: AngleurConfig, Angleur_TinyOptions, AngleurMinimapButton, AngleurTutorial, AngleurClassicConfig, AngleurBobberScannerUI
-## SavedVariablesPerCharacter: AngleurCharacter, Angleur_SlottedExtraToys, Angleur_SlottedExtraItems, Angleur_SwapoutItemsSaved, Angleur_CVars, AngleurClassic_CVars, AngleurAudio
+## SavedVariablesPerCharacter: AngleurCharacter, Angleur_SlottedExtraToys, Angleur_SlottedExtraItems, Angleur_SwapoutItemsSaved, AngleurAudio
 ## IconTexture: Interface\AddOns\Angleur\images\angleuriconsmall
 ## X-Curse-Project-ID: 893895
 
@@ -25,12 +25,15 @@
 libraries\embeds.xml
 translations\translations.xml
 #@end-no-lib-strip@
+
+angTemplates\LegoUtils\embeds.xml
 angTemplates\GeneralTemplates\ClassicTemplates.lua
 angTemplates\GeneralTemplates\ClassicTemplates.xml
 angTemplates\embeds.xml
 
 debug.lua
 init.lua
+secrets\secrets.lua
 AngleurVanilla.lua
 
 items\items_mists.lua
@@ -45,19 +48,10 @@ tabs\extra_without.lua
 tabs\tiny_vanilla.lua
 tabs\tiny_base.lua
 
-doubleClick.lua
-firstInstall.lua
-advancedAngling.lua
-slashcommands.lua
-minimap.lua
-addonsTab.lua
-animations.xml
-audio.lua
+modules\embeds_all.xml
+modules\embeds_classic.xml
 
-bobberScanner\Legolando_CheckboxTemplate\Legolando_CheckboxTemplate.xml
-bobberScanner\Legolando_CollapseConfigTemplate\Legolando_CollapseConfigTemplate.xml
-bobberScanner\bobberScanner.lua
-
+configPanel.lua
 AngleurVanilla.xml
 
 thanks\thanksTemplates.xml

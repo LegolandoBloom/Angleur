@@ -18,12 +18,62 @@ local colorGrae = CreateColor(0.85, 0.85, 0.85)
 local EQUIP_DELAY = 1
 local EQUIP_ELAPSETHRESHOLD = 0.2
 
-local gameVersion = Angleur_CheckVersion()
+local gameVersion = ang.gameVersion
 
 local updatingSet = false
 
 local fishingPoleTableMoP = AngleurMoP_FishingPoleTable
-local fishingPoleTableVanilla = AngleurVanilla_FishingPoleTable
+local fishingPoleTableVanilla = AngleurVanillaForever_FishingPoleTable
+
+-- _______________________________ FOREVER-EQSET-BUGFIX-LOGINMETHOD _______________________________
+local function checkSetEmptyLogout()
+    if gameVersion ~= 3 and gameVersion ~= 4 then return end
+    local setID = C_EquipmentSet.GetEquipmentSetID("Angleur")
+    local _, _, _, _, numItems, numEquipped, _, _, numIgnored = C_EquipmentSet.GetEquipmentSetInfo(setID)
+    print("numItems: ", numItems)
+    if not numItems or numItems == 0 then
+        print("is empty")
+        return true
+    end
+    print("is not empty")
+    return false
+end
+local colorRed = CreateColor(1, 0, 0)
+local FOREVER_SLOTCOUNT = 19
+local function _forceIgnoreAllSlots()
+    local Debug_Ignores = ""
+    for i = 1, FOREVER_SLOTCOUNT, 1 do
+        C_EquipmentSet.IgnoreSlotForSave(i)
+        Debug_Ignores = Debug_Ignores .. " | " .. i
+    end
+    Angleur_BetaPrint(debugChannel, colorRed:WrapTextInColorCode("Forever/Classic EqSet Bug: ") .. "Setting all slots to ignore to prevent the Classic EqSet Bug")
+end
+local function _checkIfAllSlotsAreUnignored(angleurSetID)
+    local _, _, _, _, numItems, numEquipped, _, _, numIgnored = C_EquipmentSet.GetEquipmentSetInfo(angleurSetID)
+    print("numIgnored:", numIgnored, "numEquipped:", numEquipped, "numItems:", numItems)
+    Angleur_BetaPrint(debugChannel, "numIgnored:", numIgnored)
+    if numIgnored == 0 or numIgnored >= FOREVER_SLOTCOUNT then
+       return true 
+    end
+    return false
+end
+local function _forceSaveAngleurSet(angleurSetID)
+    C_EquipmentSet.SaveEquipmentSet(angleurSetID)
+    Angleur_BetaPrint(debugChannel, colorRed:WrapTextInColorCode("Forever/Classic EqSet Bug: ") .. "Force-Saving ignored slots(all) to prevent the Classic EqSet Bug")
+end
+function Angleur_FixClassicEqSetBugOnLogin()
+    if gameVersion ~= 3 and gameVersion ~= 4 then return end
+    local setID = C_EquipmentSet.GetEquipmentSetID("Angleur")
+    if not setID then return end
+    local allUnignored = _checkIfAllSlotsAreUnignored(setID)
+    if allUnignored then
+        _forceIgnoreAllSlots()
+        _forceSaveAngleurSet(setID)
+    end
+end
+-- ________________________________________________________________________________________
+
+
 
 -- _____________________________________________________________ General Functions__________________________________________________________________________________________
 -- _________________________________________________________Used many times throughout eqMan________________________________________________________________________________
@@ -172,11 +222,13 @@ local function checkSlottedExtraItems()
     end
     return false
 end
+
+
+-- RECHECK FOR FOREVER
 local function showAndPlayAnimation()
-    local gameVersion = Angleur_CheckVersion()
-    if gameVersion == 3 then return end
+    if gameVersion == 3 or gameVersion == 4 then return end
     if not CharacterFrame:IsShown() then
-        ToggleCharacter("PaperDollFrame")
+        ShowUIPanel(CharacterFrame)
     end
     PaperDollFrame_SetSidebar(PaperDollFrame, 3)
     if gameVersion == 1 then retailEqMan:showShiny() end
@@ -321,7 +373,11 @@ local function Cycle_SwapoutSet()
             elseif IsInventoryItemLocked(location) then
                 Angleur_BetaPrint(debugChannel, colorDebug1:WrapTextInColorCode("Cycle_SwapoutSet ") .. ": LOCKEDLOCKEDLOCKEDLOCKED")
             else
-                C_Item.EquipItemByName(itemID)
+                local equipSpecificallyTo
+                if location == 16 or location == 17 or location == 13 or location == 14 then
+                    equipSpecificallyTo = location
+                end
+                C_Item.EquipItemByName(itemID, equipSpecificallyTo)
                 Angleur_BetaPrint(debugChannel, colorDebug1:WrapTextInColorCode("Cycle_SwapoutSet ") .. ": Attempting to swapout item")
             end
         else
@@ -367,7 +423,7 @@ end
 
 -- _____________________________________________________________ MANUAL EQUIP TRACKER__________________________________________________________________________________________
 -- When player manually changes items, regardless of sleep state, add the EQUIPPED items to 'Angleur_SwapoutItemsSaved' (if they have a counterpart in the Angleur Set)
-local function handleEquip2HanderAndOffhand(setsMainhandItem, slot)
+local function _handleEquip2HanderAndOffhand(setsMainhandItem, slot)
     if slot == INVSLOT_OFFHAND then
         --                                                                                                      17 is INVTYPE_2HWEAPON for C_Item.GetItemInventoryTypeByID
         if setsMainhandItem and setsMainhandItem ~= -1 and C_Item.GetItemInventoryTypeByID(setsMainhandItem) == 17 then
@@ -392,7 +448,7 @@ ManualEquipTracker:SetScript("OnEvent", function(self, event, slot, empty)
             local setItem = angleurSetItemIDs[slot]
             if not setItem or setItem == -1 then
                 local setsMainhandItem = angleurSetItemIDs[INVSLOT_MAINHAND]
-                handleEquip2HanderAndOffhand(setsMainhandItem, slot)
+                _handleEquip2HanderAndOffhand(setsMainhandItem, slot)
                 Angleur_BetaPrint(debugChannel, colorDebug1:WrapTextInColorCode("ManualEquipTracker ") .. ": No set counterpart in the slot, not overwriting")
                 return
             end
@@ -403,7 +459,8 @@ ManualEquipTracker:SetScript("OnEvent", function(self, event, slot, empty)
             elseif updatingSet == false then
                 if gameVersion == 2 and CheckTable(fishingPoleTableMoP, newItem) then
                     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("ManualEquipTracker(MoP) ") .. ": Swapout item is a fishing rod. Not adding.")
-                elseif gameVersion == 3 and CheckTable(fishingPoleTableVanilla, newItem) then
+                -- RECHECK FOR FOREVER: Forever might add new fishing rods, so I might need to add a separate case
+                elseif (gameVersion == 3 or gameVersion == 4) and CheckTable(fishingPoleTableVanilla, newItem) then
                     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("ManualEquipTracker(Vanilla) ") .. ": Swapout item is a fishing rod. Not adding.")
                 else
                     Angleur_SwapoutItemsSaved[slot] = getItemLinkEquipped(slot)
@@ -449,6 +506,7 @@ function Angleur_CreateSetAndAdd_UpdateState()
 end
 
 function Angleur_CreateEquipmentSet()
+    -- RECHECK FOR FOREVER
     if gameVersion == 3 then
         if checkSlottedExtraItems() == false then
             print(T["Can't create Equipment Set without any equippable slotted items. Slot a usable and equippable item to your Extra Items slots first."])
@@ -463,7 +521,8 @@ function Angleur_CreateEquipmentSet()
         local iconID
         if gameVersion == 1 then
             iconID = 4620674
-        elseif gameVersion == 2 or gameVersion == 3 then
+        -- RECHECK FOR FOREVER
+        elseif gameVersion == 2 or gameVersion == 3 or gameVersion == 4 then
             iconID = 136245
         end
         C_EquipmentSet.CreateEquipmentSet("Angleur", iconID)
@@ -481,6 +540,8 @@ function Angleur_CreateEquipmentSet()
         .. colorYello:WrapTextInColorCode("Equipment Manager ") .. "to add them to the " .. colorBlu:WrapTextInColorCode("Angleur ") .. "set"])
         AngleurCharacter.angleurSet = true
     end
+    -- RECHECK FOR FOREVER
+    -- FOREVER-EQMAN-RESTORATION
     if gameVersion == 3 then
         Angleur_AddToEquipmentSet()
     end
@@ -497,19 +558,70 @@ end
 -- Play a glow animation around the "Angleur" Equipment Set in the Equipment Manager menu
 
 
-local function isEligible(itemID)
+local function isEligible(itemID, verbose)
     if not C_Item.IsEquippableItem(itemID) then return false end
     if not (C_Item.GetItemCount(itemID) >= 1) then
-        print(T["ITEM NOT FOUND IN BAGS. TO USE FOR EQUIPMENT SWAP, EITHER ADD IT MANUALLY TO ANGLEUR SET OR RE-DRAG THE MACRO."])
+        if verbose then
+            print(T["ITEM NOT FOUND IN BAGS. TO USE FOR EQUIPMENT SWAP, EITHER ADD IT MANUALLY TO ANGLEUR SET OR RE-DRAG THE MACRO."])
+        end
         return false
     end
     return true
 end
+
+-- ________________________________ FOREVER-AUTOADD-FISHINGROD ________________________________
+local function _checkForPolesInBag()
+    for i, itemID in pairs(fishingPoleTableVanilla) do
+        if isEligible(itemID, false) then
+            return itemID
+        end
+    end
+    return false
+end
+local MAINHAND_SLOT = 16
+local OFFHAND_SLOT = 17
+local function _autoAddFishingRodForSupportedVersion()
+    local bagPole_ItemID = _checkForPolesInBag()
+    if not bagPole_ItemID then return false end
+    if C_EquipmentSet.IsSlotIgnoredForSave(MAINHAND_SLOT) then
+        C_EquipmentSet.UnignoreSlotForSave(MAINHAND_SLOT)
+    end
+    wantToEquip[MAINHAND_SLOT] = bagPole_ItemID
+    local currentlyEquipped = GetInventoryItemID("player", MAINHAND_SLOT)
+    if currentlyEquipped ~= bagPole_ItemID then
+        Angleur_SwapoutItemsSaved[MAINHAND_SLOT] = getItemLinkEquipped(MAINHAND_SLOT)
+        Angleur_SwapoutItemsSaved[OFFHAND_SLOT] = getItemLinkEquipped(OFFHAND_SLOT)
+    end
+    return true
+end
+-- ____________________________________________________________________________________________
+
+
+
 -- First called when player clicks the 'Create/Update Set' button
 function Angleur_AddToEquipmentSet()
     local setID = C_EquipmentSet.GetEquipmentSetID("Angleur")
     setIgnores(setID)
     updatingSet = true
+
+    -- ____ FOREVER-AUTOADD-FISHINGROD ____
+    if gameVersion == 4 then
+        if _autoAddFishingRodForSupportedVersion() == true then
+            -- case handled within function
+        else
+            -- abort adding process, and force delete Angleur Set
+            updatingSet = false
+            wantToEquip = {}
+            Angleur_SwapoutItemsSaved = {}
+            Angleur_ForceDeleteSet()
+            print(T["Angleur Forever: Cannot create Equipment Set without eligible Fishing Rod in inventory."])
+            print(T["If there IS a Fishing Rod in your inventory and this is still happening, please contact author Legolando. You can find the discord link in the Standard Tab of the Config Panel."])
+            print(T["The likely cause is that it's a new fishing rod Legolando didn't know about, so please let him know!"])
+        end
+
+    end
+    -- ____________________________________
+
     for i=1, ang.extraItems.slotCount, 1 do
         local slot = Angleur_SlottedExtraItems[i]
         local itemID
@@ -518,7 +630,12 @@ function Angleur_AddToEquipmentSet()
         elseif slot.macroItemID ~= 0 and slot.macroItemID ~= nil then
             itemID = slot.macroItemID
         end
-        if itemID and isEligible(itemID) == true and slot.equipLoc ~= 0 and slot.equipLoc ~= nil then
+        -- _________ FOREVER-AUTOADD-FISHINGROD _________
+        if gameVersion == 4 and slot.equipLoc == 16 then
+            -- don't add main hand item as the spot must 
+            --       be reserved for fishing rod
+        -- ______________________________________________
+        elseif itemID and isEligible(itemID, true) == true and slot.equipLoc ~= 0 and slot.equipLoc ~= nil then
             local location = slot.equipLoc
             if type(location) == "table" then location = location[1] end
             if C_EquipmentSet.IsSlotIgnoredForSave(location) then
@@ -530,7 +647,8 @@ function Angleur_AddToEquipmentSet()
             if itemID ~= currentlyEquipped then
                 if gameVersion == 2 and CheckTable(fishingPoleTableMoP, currentlyEquipped) then
                     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("Angleur_AddToEquipmentSet(MoP) ") .. ": Swapout item is a fishing rod. Not adding.")
-                elseif gameVersion == 3 and CheckTable(fishingPoleTableVanilla, currentlyEquipped) then
+                -- RECHECK FOR FOREVER : Forever might add new fishing rods, so I might need to add a separate case
+                elseif (gameVersion == 3 or gameVersion == 4) and CheckTable(fishingPoleTableVanilla, currentlyEquipped) then
                     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("Angleur_AddToEquipmentSet(Vanilla) ") .. ": Swapout item is a fishing rod. Not adding.")
                 else
                     Angleur_SwapoutItemsSaved[location] = getItemLinkEquipped(location)
@@ -672,7 +790,7 @@ end
 --**********************[3]************************
 --****************** Equip Set ********************
 --**********************[3]************************
-local function handleOffhandSwapout(itemIDs)
+local function _handleOffhandSwapout(itemIDs)
     if not itemIDs[INVSLOT_OFFHAND] or itemIDs[INVSLOT_OFFHAND] == -1 then
         local setsMainhandItem = itemIDs[INVSLOT_MAINHAND]
         -- 17 is INVTYPE_2HWEAPON for C_Item.GetItemInventoryTypeByID, == 17 means the weapon in the set is a 2 hander
@@ -685,11 +803,11 @@ local function handleOffhandSwapout(itemIDs)
         end
     end
 end
-local function fillSwapoutTable(setID)
+local function _fillSwapoutTable(setID)
     local itemIDs = C_EquipmentSet.GetItemIDs(setID)
     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable ") .. ": Table ItemIDs:")
     Angleur_BetaTableToString(debugChannel, itemIDs)
-    handleOffhandSwapout(itemIDs)
+    _handleOffhandSwapout(itemIDs)
     for location = 1, 19 do
         if itemIDs[location] ~= nil and itemIDs[location] ~= -1 then
             Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable ") .. ": Slot " .. location .. " is set to equip item " .. "[" .. itemIDs[location] .. "]")
@@ -701,9 +819,9 @@ local function fillSwapoutTable(setID)
                     Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable ") .. ": Set item was previously equipped, not overriding previous re-requip table.")
                 else
                     if gameVersion == 2 and CheckTable(fishingPoleTableMoP, inventoryItemID) then
-                        Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable(MoP) ") .. ": Swapout item is a fishing rod. Not adding.")
-                    elseif gameVersion == 3 and CheckTable(fishingPoleTableVanilla, inventoryItemID) then
-                        Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable(Vanilla) ") .. ": Swapout item is a fishing rod. Not adding.")
+                        Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("_fillSwapoutTable(MoP) ") .. ": Swapout item is a fishing rod. Not adding.")
+                    elseif (gameVersion == 3 or gameVersion == 4) and CheckTable(fishingPoleTableVanilla, inventoryItemID) then
+                        Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("_fillSwapoutTable(Vanilla) ") .. ": Swapout item is a fishing rod. Not adding.")
                     else
                         Angleur_SwapoutItemsSaved[location] = itemLink
                         Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("fillSwapoutTable ") .. ": adding item " .. "[" .. itemLink .. "]" .. " to Swapouts.\n\n")
@@ -713,7 +831,7 @@ local function fillSwapoutTable(setID)
         end
     end
 end
-local function checkSetBug()
+local function _checkSetBug()
     local bugOccurred = true
     local setID = C_EquipmentSet.GetEquipmentSetID("Angleur")
     local setItems = C_EquipmentSet.GetItemIDs(setID)
@@ -738,7 +856,7 @@ function Angleur_EquipAngleurSet(overrideSwapoutItems)
         Angleur_BetaPrint(debugChannel, colorDebug2:WrapTextInColorCode("EquipAngleurSet ") .. ": No Angleur set found, can't swap")
         return
     end
-    if checkSetBug() then
+    if _checkSetBug() then
         print(T["A bug with the Angleur Set has occurred, where it is set to unequip all gear. " 
         .. "Therefore, it has been deleted. If this keeps happening, please contact the Author."])
         Angleur_ForceDeleteSet()
@@ -746,7 +864,7 @@ function Angleur_EquipAngleurSet(overrideSwapoutItems)
     end
     if overrideSwapoutItems == true then
         setIgnores(setID)
-        fillSwapoutTable(setID)
+        _fillSwapoutTable(setID)
     end
     Angleur_SingleDelayer(EQUIP_DELAY, 0, EQUIP_ELAPSETHRESHOLD, equipFrameSet, function()
         if InCombatLockdown() then

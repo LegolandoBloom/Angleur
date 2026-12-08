@@ -7,9 +7,22 @@ local colorGreen = CreateColor(0, 1, 0)
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
 
+ang.pr = CreateFromMixins(CallbackRegistryMixin)
+ang.pr:OnLoad()
+ang.pr:SetUndefinedEventsAllowed(true)
+local pr = ang.pr
+
+function Angleur_SharePrivateRegistryWithPlugins()
+    return ang.pr
+end
+
+ang.logicVars = {}
 ang.retail = {}
 ang.mists = {}
 ang.vanilla = {}
+ang.camelot = {}
+ang.addonLoaded = false
+
 ang.loadedPlugins = {}
 ang.loadedPlugins.undang = false
 ang.loadedPlugins.niche = false
@@ -25,86 +38,54 @@ angleurDelayers = CreateFramePool("Frame", angleurDelayers, nil, function(frameP
     frame:Hide()
 end)
 
-AngleurConfig = {
-    angleurKey = nil,
-    angleurKey_Base = nil,
-    raftEnabled = nil,
-    chosenRaft = {toyID = 0, name = 0, dropDownID = 0},
-    baitEnabled = nil,
-    chosenBait = {itemID = 0, name = 0, dropDownID = 0},
-    oversizedEnabled = nil,
-    crateEnabled = nil,
-    chosenCrateBobber = {toyID = 0, name = 0, dropDownID = 0},
-    chosenMethod = nil,
-    doubleClickChosenID = 2,
-    recastEnabled = nil,
-    recastKey = nil,
-    visualHidden = nil,
-    visualLocation = nil,
-    ultraFocusAudioEnabled = nil,
-    ultraFocusAutoLootEnabled = nil,
-    ultraFocusTurnOffInteract = nil,
-    -- midnight.lua
-    patientEnabled = nil,
-    voidFinderEnabled = nil,
-    voidFinderKey = nil,
-}
+Angleur_ReusablePictureTooltip = CreateFrame("GameTooltip", "Angleur_ReusablePictureTooltip", UIParent, "Legolando_PictureTooltipTemplate_Angleur")
+Angleur_ReusableSleepAnimFrame = CreateFrame("Frame", "Angleur_ReusableSleepAnimationFrame", UIParent, "Legolando_SleepAnimFrameTemplate_Angleur")
+Angleur_ReusableFrameAnchorableTooltip = CreateFrame("GameTooltip", "Angleur_ReusableFrameAnchorTooltip", UIParent, "Legolando_FrameAnchorableTooltipTemplate_Angleur")
 
+-- Need to initialize AngleurAudio outside for 'Angleur_TempCVars's sake
 AngleurAudio = {
     checkboxes = {},
     ultraFocusWhen = nil,
 }
-
-AngleurClassicConfig = {
-    softInteract = {
-        enabled = false,
-        bobberScanner = false,
-        warningSound = false,
-        recastWhenOOB = false,
-    },
-}
-
-AngleurCharacter = {
-    sleeping = false,
-    angleurSet = false
-}
-
-Angleur_CVars = {
-    ultraFocus = {musicOn = nil, ambienceOn = nil, dialogOn = nil, effectsOn = nil,  effectsVolume = nil, masterOn = nil, masterVolume = nil, backgroundOn = nil},
-    autoLoot = nil
-}
-AngleurClassic_CVars = {
-    softInteract = nil,
-}
-
-AngleurMinimapButton = {
-    hide = nil
-}
-
-Angleur_TinyOptions = {
-    turnOffSoftInteract = false,
-    allowDismount = false,
-    doubleClickWindow = 0.4,
-    visualScale = 1,
-    loginDisabled = false,
-    errorsDisabled = true,
-    softIconOff = false,
-}
-
+-- Tables that will be initialised: 
+--   AngleurConfig = { ... }
+--   AngleurClassicConfig = { ... }
+--   AngleurCharacter = { ... }
+--   Angleur_TinyOptions = { ... }
+--   AngleurAudio = { ... }
+--   AngleurMinimapButton = { ... }
+--   AngleurTutorial = { ... }
 function Init_AngleurSavedVariables()
+    -- AngleurConfig
+    if AngleurConfig == nil then
+        AngleurConfig = {}
+    end
     if AngleurConfig.ultraFocusAudioEnabled == nil then
         AngleurConfig.ultraFocusAudioEnabled = false
     end
     if AngleurConfig.ultraFocusAutoLootEnabled == nil then
         AngleurConfig.ultraFocusAutoLootEnabled = false
     end
-    if AngleurConfig.chosenBait == nil then
-        AngleurConfig.chosenBait = {itemID = 0, name = 0, dropDownID = 0}
+    if AngleurConfig.chosenRaft == nil then
+        AngleurConfig.chosenRaft = {toyID = 0, name = 0, dropDownID = 0}
+    end
+    if AngleurConfig.chosenCrateBobber == nil then
+        AngleurConfig.chosenCrateBobber = {toyID = 0, name = 0, dropDownID = 0}
+    end
+    -- chosenBait = 0 --> no bait 
+    if AngleurConfig.chosenBaitID == nil then
+        AngleurConfig.chosenBaitID = 0
+    end
+    if AngleurConfig.doubleClickChosenID == nil then
+        AngleurConfig.doubleClickChosenID = 2
     end
     if AngleurConfig.recastEnabled == nil then
         AngleurConfig.recastEnabled = false
     end
-    local gameVersion = Angleur_CheckVersion()
+
+    -- AngleurClassicConfig
+    local gameVersion = ang.gameVersion
+    -- |FOREVER Bobber Scanner Removal|
     if gameVersion == 2 or gameVersion == 3 then
         if AngleurClassicConfig == nil then
             AngleurClassicConfig = {}
@@ -118,23 +99,34 @@ function Init_AngleurSavedVariables()
         if AngleurClassicConfig.softInteract.bobberScanner == nil then
             AngleurClassicConfig.softInteract.bobberScanner = false
         end
-        if AngleurClassicConfig.softInteract.bobberScanner == nil then
-            AngleurClassicConfig.softInteract.bobberScanner = false
+        if AngleurClassicConfig.softInteract.warningSound == nil then
+            AngleurClassicConfig.softInteract.warningSound = false
         end
         if AngleurClassicConfig.softInteract.recastWhenOOB == nil then
             AngleurClassicConfig.softInteract.recastWhenOOB = false
         end
     end
-    if AngleurClassic_CVars == nil then
-        AngleurClassic_CVars = {}
-    end
 
+    -- AngleurCharacter
+    if AngleurCharacter == nil then
+        AngleurCharacter = {}
+    end
     if AngleurCharacter.sleeping == nil then
         AngleurCharacter.sleeping = false
     end
+    if AngleurCharacter.angleurSet == nil then
+        AngleurCharacter.angleurSet = false
+    end
 
+    -- Angleur_TinyOptions
+    if Angleur_TinyOptions == nil then
+        Angleur_TinyOptions = {}
+    end
+    if Angleur_TinyOptions.lootProtectionEnabled == nil then
+        Angleur_TinyOptions.lootProtectionEnabled = true
+    end
     if Angleur_TinyOptions.turnOffSoftInteract == nil then
-        Angleur_TinyOptions.turnOffSoftInteract = false
+        Angleur_TinyOptions.turnOffSoftInteract = true
     end
     if Angleur_TinyOptions.allowDismount == nil then
         Angleur_TinyOptions.allowDismount = false
@@ -154,18 +146,21 @@ function Init_AngleurSavedVariables()
     if Angleur_TinyOptions.visualScale == nil then
         Angleur_TinyOptions.visualScale = 1
     end
-    
     if Angleur_TinyOptions.loginDisabled == nil then
         Angleur_TinyOptions.loginDisabled = false
     end
     if Angleur_TinyOptions.errorsDisabled == nil then
         Angleur_TinyOptions.errorsDisabled = true
     end
+    if Angleur_TinyOptions.softIcon == nil then
+        Angleur_TinyOptions.softIcon = true
+    end
     if Angleur_TinyOptions.debugLevel == nil then
         Angleur_TinyOptions.debugLevel = 0
     end
     ang.debugLevel = Angleur_TinyOptions.debugLevel
     
+    -- AngleurAudio
     if AngleurAudio == nil then
         AngleurAudio = {}
     end
@@ -199,35 +194,42 @@ function Init_AngleurSavedVariables()
         AngleurAudio.checkboxes.recastReminder = false
     end
 
+    -- AngleurMinimapButton
+    if AngleurMinimapButton == nil then
+        AngleurMinimapButton = {}
+    end
     if AngleurMinimapButton.show == nil then
         AngleurMinimapButton.show = true
     end
 
+    -- AngleurTutorial
+    if AngleurTutorial == nil then
+        AngleurTutorial = {}
+    end
     if AngleurTutorial.part == nil then
         AngleurTutorial.part = 1
     end
-
-    --|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
-    -- cleanup for older version's saved variables, may delete in a month
-    --|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
-    if AngleurConfig.angleurKeyModifier then
-        AngleurConfig.angleurKeyModifier = nil
-        AngleurConfig.angleurKeyMain = nil
-        AngleurConfig.angleurKey = nil
-        print(T["Angleur: VERSION UPDATED. Please re-set your \'OneKey\' from the Config Panel."])
+    if AngleurTutorial.attemptsRemaining == nil then
+        AngleurTutorial.attemptsRemaining = 3
     end
-    --|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
-
     
+    -- ___ Keybind Buttons ___
     Angleur_AngleurKey.savedVarTable = AngleurConfig
     Angleur_AngleurKey.keybindRef = "angleurKey"
     Angleur_AngleurKey.baseRef = "angleurKey_Base"
 
     Angleur_RecastKey.savedVarTable = AngleurConfig
     Angleur_RecastKey.keybindRef = "recastKey"
+    -- _______________________
 end
 
-AngleurVanilla_FishingPoleTable = {
+-- ************************************************************************************************************************************************************************************
+-- *** TODO: Separate Vanilla and Forever for FishingPoleTable and FishingSpellTable once forever hits a year old(blizz might still add missing vanilla rods and spells to forever) ***
+-- ************************************************************************************************************************************************************************************
+
+-- Shared Vanilla and Forever
+AngleurVanillaForever_FishingPoleTable = {
+    -- Vanilla(and some shared Forever)
     6256,
     6365,
     6366,
@@ -242,17 +244,34 @@ AngleurVanilla_FishingPoleTable = {
     45991,
     45992,
     46337,
-    52678
+    52678,
+
+    -- Forever only
+    285094,
 }
-AngleurVanilla_FishingSpellTable = {
+
+AngleurVanillaForever_FishingSpellTable = {
+    -- __ Rank 1 to 4 ___
     7620,
     7731,
     7732,
     18248,
+    -- __________________
+
+    -- Misc
     33095,
     51294,
-    88868
+    88868,
+
+    -- Forever only
+    -- __ UNKNOWN | Called 'Fishing' (Diamond Icon on Wowhead) __
+    1240948, -- Rank 1
+    1240959, -- Rank 2
+    1240970, -- Rank 3
+    1240983, -- Rank 4 
+    -- __________________________________________________________
 }
+
 AngleurMoP_FishingPoleTable = {
     6256, --Fishing Pole
     6365, --Strong Fishing Pole
@@ -361,23 +380,31 @@ AngleurRetail_FishingSpellTable = {
     1294463,
     -- Named just "Fishing" on wowhead, Don't know what it does
     1303761, 1239040, 1239227, 1241356, 1286703, 1303612, 1282907, 1239033,
-
     
 }
 
 -- 1 : Retail | 2 : MoP(Or Cata) | 3 : Vanilla | (0: None, fail)
 function Angleur_CheckVersion()
     if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
-        return 1
-    elseif WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC or WOW_PROJECT_ID == 19 then
+        -- ___ temporary measure for FOREVER ___
+        if LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_MIDNIGHT then
+            return 1
+        elseif LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_CLASSIC then
+            return 4
+        end
+        -- _____________________________________
+    elseif WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC or WOW_PROJECT_ID == 19 then
         return 2
     elseif WOW_PROJECT_ID == WOW_PROJECT_CLASSIC or WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC then
         return 3
+    -- Temporary failsafe for WOW_PROJECT_CAMELOT(name might change so we try == 18 anyway)
+    elseif WOW_PROJECT_ID == WOW_PROJECT_CAMELOT or WOW_PROJECT_ID == 18 then
+        return 4
     end
     return 0
 end
-ang.gameVersion = Angleur_CheckVersion()
 
+ang.gameVersion = Angleur_CheckVersion()
 -- USE TO CHECK VERSIONS
 -- /run print(WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and "Retail" 
 -- or WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC and "Cata"
@@ -489,6 +516,7 @@ function Angleur_PoolDelayer(delay, timeElapsed, elapsedThreshhold, delayFramePo
 end
 
 function Angleur_BetaPrint(debugChannel, text, ...)
+    if Angleur_TinyOptions.errorsDisabled == true then return end
     if type(ang.debugLevel) == "table" then
         local matched = false
         for i, v in pairs(ang.debugLevel) do
@@ -500,12 +528,11 @@ function Angleur_BetaPrint(debugChannel, text, ...)
     elseif ang.debugLevel ~= 0 and ang.debugLevel ~= debugChannel then
         return
     end
-    if Angleur_TinyOptions.errorsDisabled == false then
-        print(text, ...)
-    end
+    print(text, ...)
 end
 
 function Angleur_BetaDump(debugChannel, dump)
+    if Angleur_TinyOptions.errorsDisabled == true then return end
     if type(ang.debugLevel) == "table" then
         local matched = false
         for i, v in pairs(ang.debugLevel) do
@@ -517,9 +544,7 @@ function Angleur_BetaDump(debugChannel, dump)
     elseif ang.debugLevel ~= 0 and ang.debugLevel ~= debugChannel then
         return
     end
-    if Angleur_TinyOptions.errorsDisabled == false then
-        DevTools_Dump(dump)
-    end
+    DevTools_Dump(dump)
 end
 
 function Angleur_BetaTableToString(debugChannel, tbl)
@@ -544,21 +569,6 @@ function Angleur_BetaTableToString(debugChannel, tbl)
     end
 end
 
-function Angleur_IsSecret(value)
-    if ang.gameVersion == 1 then
-        if issecretvalue(value) then return true end
-    end
-    return false
-end
-function Angleur_ScrubSecret(...)
-    if ang.gameVersion == 1 then
-        return scrubsecretvalues(...)
-    end
-    return ...
-end
-
-
-
 --**************************[1]****************************
 --**           Loading & Unloading of Angleur            **
 --**************************[1]****************************
@@ -578,7 +588,7 @@ function Angleur_OnLoad(self)
 end
 
 
-local function onLogin()
+local function _onLogin()
     if AngleurCharacter.sleeping == false then
         Angleur_EquipAngleurSet(false)
     end
@@ -594,7 +604,7 @@ local function onLogin()
         end
     end
 end
-local function onReload()
+local function _onReload()
     if AngleurCharacter.sleeping == true then
         if not Angleur_TinyOptions.loginDisabled then
             print(T[colorBlu:WrapTextInColorCode("Angleur: ") .. "Sleeping. To continue using, type " .. colorYello:WrapTextInColorCode("/angsleep ") .. "again,"])
@@ -605,17 +615,25 @@ end
 
 
 
+-- |FOREVER Bobber Scanner Removal|
+local function _load_forever()
+    if ang.gameVersion ~= 4 then return end
+    -- Order: LoadItems & BaitEnchant back-to-back
+    Angleur_LoadItems()
+    AngleurItems_CheckBaitEnchant()
+end
 
-local function load_not_retail()
-    if ang.gameVersion == 1 then return end
+-- |FOREVER Bobber Scanner Removal|
+local function _load_not_forever_or_retail()
+    if ang.gameVersion == 1 or ang.gameVersion == 4 then return end
     -- Order: Anywhere in PLAYER_ENTERING_WORLD
     Angleur_BobberScanner_HandleGamepad(false, T["Angleur Bobber Scanner: Gamepad Detected! Cast fishing once to trigger cursor mode, then place it in the indicated box."])
     -- Order: LoadItems & BaitEnchant back-to-back
     Angleur_LoadItems()
-    Angleur_BaitEnchant()
+    AngleurItems_CheckBaitEnchant()
 end
 
-local function load_retail()
+local function _load_retail()
     if ang.gameVersion ~= 1 then return end
     -- Order: CombatDelayer(LoadToys) & ExtraToyAuras back-to-back
     Angleur_CombatDelayer(function()Angleur_LoadToys()end)
@@ -624,7 +642,7 @@ local function load_retail()
     -- Order: After LoadToys()
     Angleur_Auras()
 end
-local function load_mists()
+local function _load_mists()
     if ang.gameVersion ~= 2 then return end  
     -- Order: CombatDelayer(LoadToys) & ExtraToyAuras back-to-back
     Angleur_CombatDelayer(function()Angleur_LoadToys()end)
@@ -642,6 +660,11 @@ Angleur_TempCVars = {
     },
     SoftTargetInteractRangeIsHard = {
         active = false, cached = nil, setTo = "0", updating = false,
+    },
+    -- |FOREVER Bobber Scanner Removal|
+    -- Only for Forever for now, until classic gets the soft interact fixes patched
+    SoftTargetInteractArc = {
+        active = false, cached = nil, setTo = "2", updating = false,
     },
     -- Ultra Focus Temp Auto Loot
     autoLootDefault = {
@@ -690,10 +713,10 @@ Angleur_TempCVars = {
     --     active = false, cached = nil, setTo = AngleurAudio.ultraFocusDialog, updating = false,
     -- },
 }
-Angleur_TempCVarHandler = CreateFrame("Frame", "Example_CVarHandler", UIParent, "Legolando_TempCVarHandlerTemplate_Angleur")
+Angleur_TempCVarHandler = CreateFrame("Frame", "Angleur_CVarHandler", UIParent, "Legolando_TempCVarHandlerTemplate_Angleur")
 Angleur_TempCVarHandler.tempCVarsTable = Angleur_TempCVars
 Angleur_TempCVarHandler:Init()
-local function cvars_load()
+local function _cvars_load()
     -- Need to re-assign here because when table is first created Saved Vars haven't loaded yet
     Angleur_TempCVars["Sound_MasterVolume"].setTo =  AngleurAudio.ultraFocusMaster
     Angleur_TempCVars["Sound_MusicVolume"].setTo =  AngleurAudio.ultraFocusMusic
@@ -701,7 +724,9 @@ local function cvars_load()
     Angleur_TempCVars["Sound_AmbienceVolume"].setTo =  AngleurAudio.ultraFocusAmbience
     Angleur_TempCVars["Sound_DialogVolume"].setTo =  AngleurAudio.ultraFocusDialog
     -- Order: Anywhere in PLAYER_ENTERING_WORLD
-    if Angleur_TinyOptions.softIconOff == true and 	C_CVar.GetCVar("SoftTargetIconGameObject") == "1" then
+    if Angleur_TinyOptions.softIcon == true then
+        C_CVar.SetCVar("SoftTargetIconGameObject", "1")
+    elseif Angleur_TinyOptions.softIcon == false then
         C_CVar.SetCVar("SoftTargetIconGameObject", "0")
     end
     if GetCVar("autoLootDefault") == "1" then
@@ -747,13 +772,20 @@ function Angleur_EventLoader(self, event, unit, ...)
         if ang.gameVersion == 1 then
             Angleur_LoadMidnight()
         end
+        ang.addonLoaded = true
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- return if zone change
         if unit == false and arg4 == false then return end
+        -- ________________ FOREVER-EQSET-BUGFIX-LOGINMETHOD ________________
+        -- Angleur_FixClassicEqSetBugOnLogin: must be called before 
+        --      _onLogin as _onLogin calls EquipAngleurSet() 
+        --      (the first possible call of EquipAngleurSet)
+        -- Angleur_FixClassicEqSetBugOnLogin()
+        -- __________________________________________________________________
         if unit == true then
-            onLogin()
+            _onLogin()
         elseif arg4 == true then
-            onReload()
+            _onReload()
         end
 
         --Check if the Plugins of Angleur have loaded
@@ -773,22 +805,21 @@ function Angleur_EventLoader(self, event, unit, ...)
         -- Can't set Tab 2 on "ADDON_LOADED" because we need data from NicheOptions
         --      for CreateSlots, and we need CreateSlots to be before SetTab2
         --__________________________________________________________________________
-        Angleur_ExtraItems_CreateSlots(Angleur.configPanel.tab2.contents.extraItems)
+        Angleur_LoadExtraItems(self.configPanel.tab2.contents.extraItems)
         Angleur_SetTab2(self.configPanel.tab2)
         --__________________________________________________________________________
         -- We also need CreateSlots Before ExtraItems_Load
-        Angleur_ExtraItems_Load(Angleur.configPanel.tab2.contents.extraItems)
         
         -- Version based load functions
-        load_retail()
-        load_not_retail()
-        load_mists()
+        _load_retail()
+        _load_not_forever_or_retail()
+        _load_mists()
+        _load_forever()
+        _cvars_load()
 
-        cvars_load()
-
-        Init_AngleurVisual()
+        Angleur.visual:Init()
         HelpTip:Hide(UIParent, helpTipCloseText)
-        Angleur_ExtraItemAuras()
+        Angleur_ExtraItems_Auras()
         if AngleurMinimapButton.show then
             Angleur_InitMinimapButton()
         end
@@ -811,17 +842,23 @@ function Angleur_EventLoader(self, event, unit, ...)
         Angleur_Unload()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ClearOverrideBindings(self)
-        if ang.gameVersion == 1 or ang.gameVerson == 2 then
+        Angleur_TempCVarHandler:Release("autoLootDefault")
+        if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Release("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
+        if ang.gameVersion == 4 then Angleur_TempCVarHandler:Release("SoftTargetInteractArc") end
+        Angleur_TempCVars_ToggleUltraFocusAudio(false, "Cast/Reel")
+        if ang.gameVersion == 1 or ang.gameVersion == 2 then
             Angleur_ToyBoxOverlay_Deactivate()
         end
         Angleur_AdvancedAnglingPanel:Hide()
     elseif event == "PLAYER_DEAD" then
-        if ang.gameVersion == 1 or ang.gameVerson == 2 then
+        if ang.gameVersion == 1 or ang.gameVersion == 2 then
             Angleur_ToyBoxOverlay_Deactivate()
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
     elseif event == "PLAYER_STARTED_MOVING" then
-        if ang.gameVersion ~= 1 then return end
+        -- |FOREVER Bobber Scanner Removal|
+        -- now Set soft interact cvars for forever as well
+        if (ang.gameVersion ~= 1 and ang.gameVersion ~= 4) then return end
         if InCombatLockdown() then return end
         if firstMove == true and AngleurCharacter.sleeping == false then
             firstMove = false

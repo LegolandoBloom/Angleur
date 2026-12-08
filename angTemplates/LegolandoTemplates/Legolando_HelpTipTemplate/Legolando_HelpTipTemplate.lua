@@ -1,21 +1,34 @@
+local function getFolderPath()
+    local stack = debugstack()
+    local _, _, luafilepath = string.find(stack, "[%[](.-)[%]]")
+    -- print("lue file's path: ", luafilepath)
+    local i = 1
+    local lastPart
+    while string.find(luafilepath, "([/].+)", i) do
+        local startPoint, endPoint
+        startPoint, endPoint, lastPart = string.find(luafilepath, "([/].+)", i)
+        i = startPoint + 1
+        -- print(s, startPoint, endPoint, "\n")
+    end
+    -- print("part to remove: ", lastPart)
+    local afterRemoval = string.gsub(luafilepath, lastPart, "")
+    -- print("After removal: ", afterRemoval)
+    return afterRemoval
+end
+
+local folderPath = getFolderPath()
+local closeTexture = folderPath .. "/helptipclosebutton.png"
+local closeTexture_pushed = folderPath .. "/helptipclosebutton-pushed.png"
+local closeTexture_hilight = folderPath .. "/helptipclosebutton-hilight.png"
+
 Legolando_HelpTipCloseButtonMixin_Angleur = CreateFromMixins(ButtonStateBehaviorMixin);
 
-local atlas
-if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
-	atlas = "uitools-icon-close"
-elseif WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC or WOW_PROJECT_ID == WOW_PROJECT_CLASSIC or WOW_PROJECT_ID == 19 then
-	atlas = "simplecheckout-close-normal-1x"
-end
-function Legolando_HelpTipCloseButtonMixin_Angleur:GetAtlas()
-	if self:IsDown() then
-		return atlas;
-	end
-	return atlas;
+function Legolando_HelpTipCloseButtonMixin_Angleur:OnLoad()
+	self:SetNormalTexture(closeTexture)
+	self:SetPushedTexture(closeTexture_pushed)
+	self:SetHighlightTexture(closeTexture_hilight, "ADD")
 end
 
-function Legolando_HelpTipCloseButtonMixin_Angleur:OnButtonStateChanged()
-	self.Texture:SetAtlas(self:GetAtlas(), TextureKitConstants.UseAtlasSize);
-end
 
 --**********************************************************************
 --*THE PART THAT IS PORTED FROM RETAIL TO CLASSIC, NOT NEEDED IN RETAIL*
@@ -117,8 +130,6 @@ Legolando_HelpTipTemplateMixin_Angleur.acknowledgeThisHide = false
 
 Legolando_HelpTipTemplateMixin_Angleur.savedVarTable = nil
 
-Legolando_HelpTipTemplateMixin_Angleur.partActive = nil
-
 Legolando_HelpTipTemplateMixin_Angleur.onSkipCallback = nil
 
 Legolando_HelpTipTemplateMixin_Angleur.parts = {}
@@ -176,20 +187,20 @@ function Legolando_HelpTipTemplateMixin_Angleur:OnHide()
 		self.warningFrame:Hide()
 	end
 	if not self.acknowledgeThisHide then return end
-	if not self.partActive then 
+	if not self:GetActivePartIndex() then 
         assert("Legolando_Helptip: Unexpected Error, no active part found when hiding")
         return
     end
-    local thisPart = self.parts[self.partActive]
-    if not thisPart then
+    local activePartTable = self:GetActivePartTable()
+    if not activePartTable then
         assert("Legolando_Helptip: Unexpected Error, data table of this part could not be found")
         return
     end
-    if thisPart.onHideCallback then
-		thisPart.onHideCallback(thisPart.callbackArg);
+    if activePartTable.onHideCallback then
+		activePartTable.onHideCallback(activePartTable.callbackArg);
 	end
-	thisPart.appliedAlignment = nil
-	thisPart.appliedTargetPoint = nil
+	activePartTable.appliedAlignment = nil
+	activePartTable.appliedTargetPoint = nil
 	self.OkayButton:Hide()
 	self.featureHighlight:ClearAllPoints()
 	self.featureHighlight:Hide()
@@ -208,71 +219,127 @@ function Legolando_HelpTipTemplateMixin_Angleur:AttachWarning(warningFrame)
 	end)
 end
 
-function Legolando_HelpTipTemplateMixin_Angleur:SkipTutorial()
+function Legolando_HelpTipTemplateMixin_Angleur:GetActivePartIndex()
 	local teeburu = self.savedVarTable
-	if not teeburu then 
-		print("no saved variable table attached")
+	local reference = self.reference
+	if not teeburu or not reference then 
+		print("no saved variable table or reference found")
 		return 
 	end
-	self.partActive = #self.parts + 1
-	if self.reference then
-		teeburu[self.reference] = self.partActive
+	return teeburu[reference]
+end
+
+function Legolando_HelpTipTemplateMixin_Angleur:GetActivePartTable()
+	local thisPartIndex = self:GetActivePartIndex()
+	local thisPart = self.parts[thisPartIndex]
+	return thisPart
+end
+
+function Legolando_HelpTipTemplateMixin_Angleur:ResetTutorial()
+	local teeburu = self.savedVarTable
+	local reference = self.reference
+	if not teeburu or not reference then 
+		print("no saved variable table or reference found")
+		return 
 	end
+	teeburu[reference] = 1
+	self:ResetAttempts()
+end
+
+function Legolando_HelpTipTemplateMixin_Angleur:SkipTutorial()
+	local teeburu = self.savedVarTable
+	local reference = self.reference
+	if not teeburu or not reference then 
+		print("no saved variable table or reference attached")
+		return 
+	end
+	teeburu[reference] = #self.parts + 1
+	self:ResetAttempts()
 	self:Hide()
 	if self.onSkipCallback then
 		self.onSkipCallback()
 	end
 end
 function Legolando_HelpTipTemplateMixin_Angleur:CompletePartWithAction(part)
-	if part == self.partActive then
+	local activePartIndex = self:GetActivePartIndex()
+	if part == activePartIndex then
 		self.acknowledgeThisHide = true
 		self:Hide()
 	end
 end
 
-function Legolando_HelpTipTemplateMixin_Angleur:Activate(startingPart)
+function Legolando_HelpTipTemplateMixin_Angleur:ResetAttempts()
+	local maxAttempts = self.maxAttempts
+	if not maxAttempts then return false end
+	local attemptsRemainingReference = self.attemptsRemainingReference
+	if not attemptsRemainingReference then return false end
+	local attemptsRemaining = self.savedVarTable[attemptsRemainingReference]
+	if attemptsRemaining == nil then 
+		print("Legolando_HelpTip: Max attempts set, but missing table value for attemptsRemaining")
+		return false 
+	end
+	self.savedVarTable[attemptsRemainingReference] = maxAttempts
+end
+
+function Legolando_HelpTipTemplateMixin_Angleur:HasRunOutOfAttempts()
+	local maxAttempts = self.maxAttempts
+	if not maxAttempts then return false end
+	local attemptsRemainingReference = self.attemptsRemainingReference
+	if not attemptsRemainingReference then return false end
+	local attemptsRemaining = self.savedVarTable[attemptsRemainingReference]
+	if attemptsRemaining == nil then 
+		print("Legolando_HelpTip: Max attempts set, but missing table value for attemptsRemaining")
+		return false 
+	end
+	if attemptsRemaining <= 0 then
+		return true
+	end
+	self.savedVarTable[attemptsRemainingReference] = attemptsRemaining - 1
+	return false
+end
+
+function Legolando_HelpTipTemplateMixin_Angleur:Activate(forceStartAt)
     local teeburu = self.savedVarTable
-	if not teeburu then 
-		print("no saved variable table attached")
+	local reference = self.reference
+	if not teeburu or not reference then 
+		print("no saved variable table or reference attached")
 		return 
 	end
-    if not self.reference then 
-        print("no checkbox reference string")
+    if teeburu[reference] == nil then
+        print("saved var table reference index is nil")
         return
     end
-    if teeburu[self.reference] == nil then
-        print("checkbox reference not found in saved variable table")
-        return
-    end
-	if startingPart > #self.parts then 
+	if forceStartAt then teeburu[reference] = forceStartAt end
+	if teeburu[reference] > #self.parts then 
 		return 
 	end
-	self.partActive = startingPart
+	if self:HasRunOutOfAttempts() == true then
+		self:SkipTutorial()
+		return 
+	end
 	if self.warningFrame then self.warningFrame:Hide() end
     self:ShowActivePart()
 end
 
 function Legolando_HelpTipTemplateMixin_Angleur:GoToNextPart()
 	local teeburu = self.savedVarTable
-	if not teeburu then 
-		print("no saved variable table attached")
+	local reference = self.reference
+	if not teeburu or not reference then 
+		print("no saved variable table or reference attached")
 		return 
 	end
-	self.partActive = self.partActive + 1
-	if self.reference then
-		teeburu[self.reference] = self.partActive
-	end
-    if self.parts[self.partActive] then
+	teeburu[reference] = teeburu[reference] + 1
+    if self.parts[teeburu[reference]] then
         self:ShowActivePart()
     else
-        self.partActive = nil
+		-- do nothing
     end
 end
 
 function Legolando_HelpTipTemplateMixin_Angleur:ShowActivePart()
-	local thisPart = self.parts[self.partActive]
-    self:AnchorAndRotate(thisPart)
-    self:Layout(thisPart)
+	local activePartTable = self:GetActivePartTable()
+    self:AnchorAndRotate(activePartTable)
+    self:Layout(activePartTable)
     self:Show()
 end
 
@@ -289,16 +356,16 @@ function Legolando_HelpTipTemplateMixin_Angleur.GetButtonInfo(buttonStyle)
 	return HelpTip.Buttons[buttonStyle];
 end
 
-	local function transformOffsetsForRotation(offsets, rotationInfo)
-		local offsetX = offsets[1];
-		local offsetY = offsets[2];
-		if rotationInfo.swapOffsets then
-			offsetX, offsetY = offsetY, offsetX;
-		end
-		offsetX = offsetX * rotationInfo.modOffsetX;
-		offsetY = offsetY * rotationInfo.modOffsetY;
-		return offsetX, offsetY;
+local function transformOffsetsForRotation(offsets, rotationInfo)
+	local offsetX = offsets[1];
+	local offsetY = offsets[2];
+	if rotationInfo.swapOffsets then
+		offsetX, offsetY = offsetY, offsetX;
 	end
+	offsetX = offsetX * rotationInfo.modOffsetX;
+	offsetY = offsetY * rotationInfo.modOffsetY;
+	return offsetX, offsetY;
+end
 function Legolando_HelpTipTemplateMixin_Angleur:AnchorAndRotate(partTable, overrideTargetPoint, overrideAlignment)
 	local baseTargetPoint = self.GetTargetPoint(partTable.targetPoint);
 	local targetPoint = overrideTargetPoint or baseTargetPoint;

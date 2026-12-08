@@ -1,5 +1,6 @@
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local gameVersion = ang.gameVersion
 local lego = ang.lego
 
 local T = Angleur_Translate
@@ -33,9 +34,10 @@ local names = {
     [10] = {text = "Moloch ", r = 1.00, g = 0.96, b = 0.41, logo = "kofi"},
     [11] = {text = "东南西北\n", smallText = "VX:bsx117733 ", r = 1.00, g = 0.76, b = 0.5},
     [12] = {text = "meowfy ", r = 0.06, g = 0.43, b = 0.86, logo = "kofi"},
+    [13] = {text = "Principal Vagina ", r = 0.92, g = 0.32, b = 0.69, logo = "kofi"},
 }
 
-local function createScrollBox(thanksFrame)
+local function _createScrollBox(thanksFrame)
     local ScrollBox = CreateFrame("Frame", "Angleur_Thanks_ScrollBox", thanksFrame, "WowScrollBoxList")
     ScrollBox:SetPoint("TOPLEFT", thanksFrame, "TOPLEFT", 27, -70)
     ScrollBox:SetSize(210, 280)
@@ -46,15 +48,14 @@ local function createScrollBox(thanksFrame)
     ScrollUtil.InitScrollBoxListWithScrollBar(ScrollBox, ScrollBar, ScrollView)
 
     ScrollView:SetElementExtentCalculator(function(dataIndex, data)
-    local smallText = data.data.smallText
-    if smallText then
-        data.heightExtent = FRAMEHEIGHT_WITH_SMALLTEXT
-    else
-        data.heightExtent = FRAMEHEIGHT_WITHOUT_SMALLTEXT
-    end
-    return data.heightExtent
-end)
-
+        local smallText = data.data.smallText
+        if smallText then
+            data.heightExtent = FRAMEHEIGHT_WITH_SMALLTEXT
+        else
+            data.heightExtent = FRAMEHEIGHT_WITHOUT_SMALLTEXT
+        end
+        return data.heightExtent
+    end)
     local function Initializer(frame, node)
         local data = node:GetData()
         local color, text, smallText, logo = CreateColor(data.r, data.g, data.b), data.text, data.smallText, data.logo
@@ -82,12 +83,11 @@ end)
         end
     end
     ScrollView:SetElementInitializer("Angleur_ThanksFrame_SupporterNameTemplate", Initializer)
-
     local dataProvider = CreateTreeDataProvider()
     ScrollView:SetDataProvider(dataProvider)
     return dataProvider
 end
-local function addToScrollBox(thanksFrame, dataProvider)
+local function _addToScrollBox(thanksFrame, dataProvider)
     lego.table_randomSort(names)
     for i, v in pairs(names) do
         dataProvider:Insert(v)
@@ -105,13 +105,23 @@ function Angleur_Thanks_OnLoad(self)
     self.thanksFrame.title:SetText(T["THANK YOU!"])
     self.thanksFrame.supportMe:SetText(T["You can support the project\nby donating on " .. colorYello:WrapTextInColorCode("Ko-Fi! ")])
     self.thanksFrame.supportMe:SetJustifyH("LEFT")
-    local dataProvider = createScrollBox(self.thanksFrame)
-    addToScrollBox(self.thanksFrame, dataProvider)
+    local dataProvider = _createScrollBox(self.thanksFrame)
+    _addToScrollBox(self.thanksFrame, dataProvider)
 end
 
 
 local addonsTable = {
     [1] = { 
+            icon = "Interface/AddOns/Angleur/images/other-addons/icon-camper-new.png",
+            link = "https://www.curseforge.com/wow/addons/camper",
+            tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-camper.jpg",
+            tooltipPictureWidth = 358,
+            tooltipPictureHeight = 104,
+            tooltipPictureAnchor = "BOTTOMLEFT",
+            tooltipTitle = "Camper (Wow Forever)",
+            tooltipText = T["- Set up a campfire? With one click, share it with everyone else in zone chat. WAYPOINT included!\n\n- Found someone else's campfire? Do the same thing!\n\n"],
+    },
+    [2] = {
             icon = "Interface/AddOns/Angleur/images/other-addons/icon-niche.png",
             link = "https://www.curseforge.com/wow/addons/angleur-nicheoptions",
             tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-niche.png",
@@ -121,43 +131,50 @@ local addonsTable = {
             tooltipTitle = "Angleur_NicheOptions",
             tooltipText = T["Niche functionality plugin for Angleur. Adding niche user requests through this plugin!"],
     },
-    [2] = { 
+    [3] = { 
             icon = "Interface/AddOns/Angleur/images/other-addons/icon-ang-und.png",
             link = "https://www.curseforge.com/wow/addons/angleur-underlight",
             tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-ang-und.jpg",
             tooltipPictureWidth = 240,
             tooltipPictureHeight = 120,
-            tooltipPictureAnchor = "BOTTOMLEFT",
+            tooltipPictureAnchor = "TOPLEFT",
             tooltipTitle = "Angleur_Underlight",
             tooltipText = T["Automatic Aquatic Form for ALL CLASSES, ALL THE TIME!\n\nEquip Underlight_Angler when swimming, re-equip your \'Main\' Fishing Rod when not."],
     },
-    [3] = { 
-        icon = "Interface/AddOns/Angleur/images/other-addons/icon-thievery.png",
-        link = "https://www.curseforge.com/wow/addons/thievery",
-        tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-thievery.jpg",
-        tooltipPictureWidth = 256,
-        tooltipPictureHeight = 64,
-        tooltipPictureAnchor = "TOPLEFT",
-        tooltipTitle = "Thievery",
-        tooltipText = T["Pickpocket overhaul for Rogues!\n\nSingle player RPG-like Pickpocket Prompt System with dynamic keybind(released back when not pick pocketing)."],
-    },
     [4] = { 
-        icon = "Interface/AddOns/Angleur/images/other-addons/icon-trueform.png",
-        link = "https://www.curseforge.com/wow/addons/true-form",
+            icon = "Interface/AddOns/Angleur/images/other-addons/icon-thievery.png",
+            link = "https://www.curseforge.com/wow/addons/thievery",
+            tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-thievery.jpg",
+            tooltipPictureWidth = 256,
+            tooltipPictureHeight = 64,
+            tooltipPictureAnchor = "TOPLEFT",
+            tooltipTitle = "Thievery",
+            tooltipText = T["Pickpocket overhaul for Rogues!\n\nSingle player RPG-like Pickpocket Prompt System with dynamic keybind(released back when not pick pocketing)."],
+    },
+    [5] = { 
+            icon = "Interface/AddOns/Angleur/images/other-addons/icon-trueform.png",
+            link = "https://www.curseforge.com/wow/addons/true-form",
             tooltipPicture = "Interface/AddOns/Angleur/images/other-addons/tooltip-picture-trueform.jpg",
             tooltipPictureWidth = 128,
             tooltipPictureHeight = 128,
             tooltipPictureAnchor = "TOPRIGHT",
             tooltipTitle = "TrueForm",
             tooltipText = T["Two-Way Transformations to Worgens when you cast abilities or use items!\n\nFeatures a built-in drag&drop Macro Maker."],
-        },
+    },
+
 }
 function MyOtherAddons_OnLoad(self)
-    local gameVersion = Angleur_CheckVersion()
     if gameVersion == 1 then
         --do nothing
-    elseif gameVersion == 2 or gameVersion == 3 then
-        addonsTable[2].tooltipPictureAnchor = "BOTTOMLEFT"
+    -- RECHECK FOR FOREVER
+    elseif gameVersion == 2 or gameVersion == 3 or gameVersion == 4 then
+        -- If any of the pictureTooltips are set to "TOPLEFT", change them into "BOTTOMLEFT" for classic clients.
+        -- PictureTooltipTemplate doesn't support "TOPLEFT" picture anchoring for Classic.
+        for i, promotedAddon in ipairs(addonsTable) do
+            if promotedAddon.tooltipPictureAnchor == "TOPLEFT" then
+                promotedAddon.tooltipPictureAnchor = "BOTTOMLEFT"
+            end
+        end
     end
     self.title:SetText(T["My Other Addons!"])
     self.addonsTable = addonsTable

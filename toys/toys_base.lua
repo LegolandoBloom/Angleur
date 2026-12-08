@@ -5,6 +5,7 @@ local colorDebug = CreateColor(0.68, 0, 1) -- purple
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local gameVersion = ang.gameVersion
 
 local mistsToys = ang.mists.toys
 local retailToys = ang.retail.toys
@@ -78,7 +79,7 @@ Angleur_SlottedExtraToys = {
     second = {name = 0, toyID = 0, spellID = 0, icon = 0, auraActive = false, loaded = false},
     third = {name = 0, toyID = 0, spellID = 0, icon = 0, auraActive = false, loaded = false}
 }
-local function initializeSavedToys()
+local function _initializeSavedToys()
     for i, slot in pairs(Angleur_SlottedExtraToys) do
         if not slot.name then slot.name = 0 end
         if not slot.toyID then slot.toyID = 0 end
@@ -91,14 +92,14 @@ end
 
 --If player has at least one toy in the category, initiate load. Otherwise, disable the checkbox and dropdown menus
 function Angleur_LoadToys(self)
-    initializeSavedToys()
+    _initializeSavedToys()
     GetTimePreciseSec()
 
     --________________
     --DO RETAIL THING
     --________________
-    if Angleur_CheckVersion() == 1 then retailToys:ToysStandardTab() end
-    if Angleur_CheckVersion() == 2 then mistsToys:ToysStandardTab() end
+    if gameVersion == 1 then retailToys:ToysStandardTab() end
+    if gameVersion == 2 then mistsToys:ToysStandardTab() end
 
     Angleur_LoadExtraToys(Angleur.configPanel.tab2.contents.extraToys)
 end
@@ -124,8 +125,8 @@ end
 --________________
 
 function Angleur_LoadExtraToys(extraToyButtons)
-    local gameVersion = Angleur_CheckVersion()
-    if gameVersion == 2 or gameVersion == 3 then
+    -- RECHECK FOR FOREVER
+    if gameVersion == 2 or gameVersion == 3 or gameVersion == 4 then
         mistsToys:AdjustCloseButton(extraToyButtons)
     end
     for i, slot in pairs(Angleur_SlottedExtraToys) do
@@ -155,6 +156,12 @@ end
 
 function Angleur_ToyBoxOverlay_Activate(self, overlay)
     if InCombatLockdown() then return end
+    local isRestricted, restrictedTypes = Angleur_IsAddonSecretRestrictedForTypes("Combat", "Encounter", "ChallengeModes", "PvPMatch", "Map")
+    if isRestricted then
+        print(T["Can't add toys during restrictions:"])
+        DevTools_Dump(restrictedTypes)
+        return
+    end
     if UnitIsDeadOrGhost("player") then
         print(T["Can't add toys while dead"])
         return
@@ -250,7 +257,7 @@ end
 
 function Angleur_ToyBoxOverlay_CaptureSpellID(self, event, unit, ...)
     local arg4, arg5, arg6 = ...
-    if ang.gameVersion == 1 then
+    if gameVersion == 1 then
         if issecretvalue(unit) or issecretvalue(arg4) or issecretvalue(arg5)  or issecretvalue(arg6) then return end
     end
     if event == "UNIT_SPELLCAST_SENT" and unit == "player" then

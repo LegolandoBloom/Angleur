@@ -1,7 +1,8 @@
 local T = Angleur_Translate
 
 local addonName, ang = ...
-local lego = ang.lego
+local pr = ang.pr
+local gameVersion = ang.gameVersion
 
 local debugChannel = 5
 
@@ -29,14 +30,14 @@ local retailToys = ang.retail.toys
 --     </Anchors>
 -- </Button>
 
-local function setupAudio(self)
+local function _setupAudio(self)
     local audioConfig = CreateFrame("Button", "Angleur_UltraFocusAudio_CollapseConfig", self.ultraFocus.audio.checkbox, "Legolando_CollapseConfigTemplate_Angleur")
     audioConfig:SetPoint("LEFT", self.ultraFocus.audio.text, "RIGHT")
     audioConfig.icon:SetTexture("Interface/AddOns/Angleur/images/audiooptions.png")
     audioConfig.tooltip= T["Adjust Audio Levels"]
     audioConfig.popup:SetSize(280, 380)
     audioConfig.popup:AdjustPointsOffset(-5, 5)
-    audioConfig.popup.Border.title:SetText(T["Ultra Focus: Audio Settings"])
+    audioConfig.popup.title:SetText(T["Ultra Focus: Audio Settings"])
     audioConfig:Hide()
 
     local masterSlider = CreateFrame("Frame", "Angleur_UltraFocusAudio_MasterSlider", audioConfig.popup, "SliderAndEditControlTemplate")
@@ -260,22 +261,17 @@ local function setupAudio(self)
         self.ultraFocus.audio.checkbox:SetChecked(true)
         audioConfig:Show()
     end
-
-    local newTexture2 = recastReminder:CreateTexture("Angleur_New2!", "ARTWORK")
-    newTexture2:SetTexture("Interface/AddOns/Angleur/images/newfeature.png")
-    newTexture2:SetSize(58, 29)
-    newTexture2:SetPoint("LEFT", recastReminder.checkbox, "RIGHT", 0, 0)
 end
 
 function Angleur_SetTab1(self)
-    local gameVersion = Angleur_CheckVersion()
     if gameVersion == 1 then
         retailStandardTab:ExtraButtons(self)
-    elseif gameVersion == 2 or gameVersion == 3 then
+    -- RECHECK FOR FOREVER
+    elseif gameVersion == 2 or gameVersion == 3 or gameVersion == 4 then
         mistsStandardTab:ExtraButtons(self)
     end
 
-    setupAudio(self)
+    _setupAudio(self)
 
 
     self.ultraFocus.autoLoot.text:SetText(T["Temp. Auto Loot "])
@@ -357,7 +353,7 @@ function Angleur_FishingMethodSetSelected(self)
             button.contents:Hide()
         end
     end
-    EventRegistry:TriggerEvent("Angleur-ChosenMethod-Changed")
+    pr:TriggerEvent("Angleur-ChosenMethod-Changed")
 end
 
 local stiffShownOnce = false

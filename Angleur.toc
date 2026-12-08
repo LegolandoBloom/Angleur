@@ -1,11 +1,11 @@
-## Interface: 120007, 120100
+## Interface: 120107, 120105
 ## Title: Angleur
 ## Notes: The Ultimate One Button Fishing AddOn - Now with an Auto-Equip Feature!
 ## Notes-ruRU: Лучший однокнопочный рыболовный аддон — теперь с функцией автоматического оснащения!
 ## Version: Angleur @project-version@
 ## Author: LegolandoBloom
 ## SavedVariables: AngleurConfig, Angleur_TinyOptions, AngleurMinimapButton, AngleurTutorial
-## SavedVariablesPerCharacter: AngleurCharacter, Angleur_SlottedExtraToys, Angleur_SlottedExtraItems, Angleur_SwapoutItemsSaved, Angleur_CVars, AngleurAudio
+## SavedVariablesPerCharacter: AngleurCharacter, Angleur_SlottedExtraToys, Angleur_SlottedExtraItems, Angleur_SwapoutItemsSaved, AngleurAudio
 ## IconTexture: Interface\AddOns\Angleur\images\angleuriconsmall
 ## X-Curse-Project-ID: 893895
 
@@ -29,12 +29,15 @@
 libraries\embeds.xml
 translations\translations.xml
 #@end-no-lib-strip@
+
+angTemplates\LegoUtils\embeds.xml
 angTemplates\GeneralTemplates\RetailTemplates.xml
 angTemplates\GeneralTemplates\RetailTemplates.lua
 angTemplates\embeds.xml
 
 debug.lua
 init.lua
+secrets\secrets.lua
 Angleur.lua
 
 toys\toys_retail.lua
@@ -52,21 +55,18 @@ tabs\extra_with.lua
 tabs\tiny_retail.lua
 tabs\tiny_base.lua
 
-doubleClick.lua
-firstInstall.lua
-advancedAngling.lua
-slashcommands.lua
-minimap.lua
-addonsTab.lua
-addonCompartment.lua
-animations.xml
-platerClash.lua
-audio.lua
-midnight.lua
+modules\embeds_all.xml
+modules\embeds_retail.xml
 
+configPanel.lua
 Angleur.xml
-
 
 thanks\thanksTemplates.xml
 thanks\thanks.lua
 thanks\thanks.xml
+
+#@do-not-package@
+test\testTemplates.xml
+test\test.xml
+test\test.lua
+#@end-do-not-package@

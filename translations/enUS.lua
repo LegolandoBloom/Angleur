@@ -12,6 +12,9 @@ local colorRed = CreateColor(1, 0, 0)
 local colorUnderlight = CreateColor(0.9, 0.8, 0.5)
 local colorDarkRed = CreateColor(0.68, 0, 0)
 local colorDarkBlu = CreateColor(0.12, 0.5, 1)
+-- For Camper's "other addons" section
+local colorGeneralChat = CreateColor(1, 0.75, 0.75)
+local colorOrange = CreateColor(1, 0.51, 0.08)
 
 --Angleur.xml
 T["Ultra Focus:"] = "Ultra Focus:"
@@ -886,3 +889,75 @@ T["Recast Reminder"] = "Recast Reminder"
 T["If enabled, Angleur will play a sound effect when your fishing cast runs out to remind you to cast again!" 
 .. "\n\nRecommended when fishing on the side while doing something else."] = "If enabled, Angleur will play a ".. colorYello:WrapTextInColorCode("sound effect ")
 .. "when your fishing cast runs out to remind you to cast again!" .. colorGrae:WrapTextInColorCode("\n\nRecommended when fishing on the side while doing something else.")
+
+
+-- Updated Secrets Checks
+T["Can't drag item due to restrictions:"] = "Can't drag item due to restrictions:"
+T["Can't drag macro due to restrictions:"] = "Can't drag macro due to restrictions:"
+T["Can't add toys during restrictions:"] = "Can't add toys during restrictions:"
+
+
+-- Forgotten minimap tooltip
+T["Whether Angleur's minimap button is shown."] = "Whether Angleur's minimap button is shown."
+
+
+-- Updated softInteractOff tooltip
+T["If checked, Angleur will restore Soft Interact settings after you stop fishing.\n\n" 
+.. "ON by default. You can turn this toggle off if you play with Soft Interact all the time."] = "If checked, Angleur will restore " .. colorYello:WrapTextInColorCode("Soft Interact ") .. "settings after you stop fishing.\n\n" 
+    .. colorGreen:WrapTextInColorCode("ON ") .. colorGrae:WrapTextInColorCode("by default. You can turn this toggle off if you play with Soft Interact all the time.")
+
+-- Loot Protection
+T["Loot Protection"] = "Loot Protection"
+
+T["If checked, Angleur will STOP you from Re-Casting(after Reeling) while the Loot Window is open, " .. "preventing you from missing loot due to accidental spamming / high ping." 
+.. "\n\nDisable for higher responsivity. Only recommend disabling if you have low ping."] = "If checked, Angleur will " .. colorYello:WrapTextInColorCode("STOP ") .."you from " 
+.. "Re-Casting" .. colorGrae:WrapTextInColorCode("(after Reeling) ") .. "while the " .. colorYello:WrapTextInColorCode("Loot Window ") 
+.. "is open, " .. "preventing you from missing loot due to accidental spamming " .. colorYello:WrapTextInColorCode("/ ") .. "high ping." 
+.. colorGrae:WrapTextInColorCode("\n\nDisable for higher responsivity. Only recommend disabling if you have low ping.")
+T["Loot Protection ON. Angleur will stop you from recasting while looting.(DEFAULT)"] = "Loot Protection " .. colorGreen:WrapTextInColorCode("ON. ") 
+.. colorBlu:WrapTextInColorCode("Angleur ") .. "will " .. colorRed:WrapTextInColorCode("stop ") .. "you from recasting while " .. colorYello:WrapTextInColorCode("looting.") .. "(DEFAULT)"
+
+T["Loot Protection OFF. Angleur won't stop you from recasting while looting."] = "Loot Protection " .. colorRed:WrapTextInColorCode("OFF. ") 
+.. colorBlu:WrapTextInColorCode("Angleur ") .. "won't stop you from recasting while looting."
+
+
+-- Camper(Other Addons)
+T["- Set up a campfire? With one click, share it with everyone else in zone chat. WAYPOINT included!\n\n- Found someone else's campfire? Do the same thing!\n\n"] = "- Set up a " 
+.. colorOrange:WrapTextInColorCode("campfire") .. "? With one click, share it with everyone else in " .. "zone chat. " 
+.. colorYello:WrapTextInColorCode("WAYPOINT ") .. "included!\n\n- Found someone else's campfire? Do the same thing!\n\n"
+
+
+
+-- ____ FOREVER-AUTOADD-FISHINGROD ____
+T["Angleur Forever: Cannot create Equipment Set without eligible Fishing Rod in inventory."] = colorBlu:WrapTextInColorCode("Angleur Forever: ") .. "Cannot create " 
+.. colorYello:WrapTextInColorCode("Equipment Set ") .. "without eligible " .. colorBrown:WrapTextInColorCode("Fishing Rod ") .. "in inventory."
+T["If there IS a Fishing Rod in your inventory and this is still happening, please contact author Legolando. You can find the discord link in the Standard Tab of the Config Panel."] = "If there " 
+.. colorYello:WrapTextInColorCode("IS ") .. "a " .. colorBrown:WrapTextInColorCode("Fishing Rod ") 
+.. "in your inventory and this is still happening, please contact author Legolando. You can find the " .. colorPurple:WrapTextInColorCode("discord ") 
+.. "link in the \'Standard Tab\' of the " .. colorYello:WrapTextInColorCode("Config Panel.")
+
+T["The likely cause is that it's a new fishing rod Legolando didn't know about, so please let him know!"] = colorGrae:WrapTextInColorCode("The likely cause is that it's a new fishing rod Legolando didn't know about, so please let him know!")
+
+T["Needs an equippable Fishing Rod in your inventory or on your character to work.\n\nOnce created, Angleur will automatically equip your rod when waking up."] = "Needs " 
+.. "an equippable " .. colorBrown:WrapTextInColorCode("Fishing Rod ") .. "in your inventory or on your character to work.\n\nOnce created, Angleur will automatically equip your rod when waking up."
+T["Note:"] = colorYello:WrapTextInColorCode("Note:")
+
+
+-- soft icon changes
+
+T["Show Bobber Icon"] = "Show Bobber Icon"
+T["When checked, Angleur will enable the fish hook icon above your bobber."] = "When checked, Angleur will enable the fish hook icon above your bobber."
+T["Fish hook icon above bobber disabled."] = "Fish hook icon above bobber disabled."
+T["Fish hook icon above bobber will be shown."] = "Fish hook icon above bobber will be shown."
+
+
+
+-- Improvements to bait
+T["Choose Bait"] = "Choose Bait"
+
+T["Angleur: No applicable bait items found in your inventory." 
+.. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
+.. "You can find the discord link to the bottom right of the Config Panel."] = colorBlu:WrapTextInColorCode("Angleur: ") .. "No applicable bait items found in your inventory." 
+.. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
+.. "You can find the " .. colorPurple:WrapTextInColorCode("discord link ") .. "to the bottom right of the " 
+.. colorYello:WrapTextInColorCode("Config Panel.")

@@ -4,6 +4,13 @@ ang.lego = {}
 local lego = ang.lego
 
 
+-- Grid Tex Coords:
+-- GetTexCoordsByGrid(nthRow, , nthColumn, textureHeight, cellWidth, cellHeight)
+
+-- Pixel by Pixel Tex Coords:
+-- TextureBase:SetTextureSliceMargins(left, top, right, bottom)
+-- also: <TextureSliceMargins left="" right="" top="" bottom=""/>
+
 
 -- Shuffle Algoritm by: MHebes on stackoverflow
 function lego.table_randomSort(teeburu)
@@ -25,4 +32,13 @@ function lego.debugStack(includeCaller)
     end
     print("\nCall stack: \n");
     DevTools_Dump(split)
+end
+
+function lego.getFrameIntersectionRect(rect1, rect2)
+    DevTools_Dump(rect1)
+    DevTools_Dump(rect2)
+end
+
+function lego.error(message)
+    geterrorhandler()(message)
 end

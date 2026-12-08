@@ -1,0 +1,69 @@
+## Interface: 16001
+## Title: Angleur
+## Notes: Angleur4Evah!
+## Version: Angleur Forever @project-version@
+## Author: LegolandoBloom
+## SavedVariables: AngleurConfig, Angleur_TinyOptions, AngleurMinimapButton, AngleurTutorial
+## SavedVariablesPerCharacter: AngleurCharacter, Angleur_SlottedExtraToys, Angleur_SlottedExtraItems, Angleur_SwapoutItemsSaved, AngleurAudio
+## IconTexture: Interface\AddOns\Angleur\images\angleuriconsmall
+## X-Curse-Project-ID: 893895
+
+## AddonCompartmentFunc: Angleur_AddonCompartment_OnClick
+## AddonCompartmentFuncOnEnter: Angleur_AddonCompartment_OnEnter
+## AddonCompartmentFuncOnLeave: Angleur_AddonCompartment_OnLeave
+
+## Category-enUS: Professions
+## Category-deDE: Berufe
+## Category-esES: Profesiones
+## Category-esMX: Profesiones
+## Category-frFR: Métiers
+## Category-itIT: Professioni
+## Category-koKR: 전문 기술
+## Category-ptBR: Profissões
+## Category-ruRU: Профессии
+## Category-zhCN: 专业
+## Category-zhTW: 專業技能
+
+#@no-lib-strip@
+libraries\embeds.xml
+translations\translations.xml
+#@end-no-lib-strip@
+
+angTemplates\LegoUtils\embeds.xml
+angTemplates\GeneralTemplates\RetailTemplates.lua
+angTemplates\GeneralTemplates\RetailTemplates.xml
+angTemplates\embeds.xml
+
+debug.lua
+init.lua
+secrets\secrets.lua
+AngleurForever.lua
+
+items\items_mists.lua
+items\items_base.lua
+
+eqMan\eqMan_base.lua
+
+tabs\tabs-general.lua
+tabs\standard_camelot.lua
+tabs\standard_base.lua
+tabs\extra_without.lua
+tabs\tiny_camelot.lua
+tabs\tiny_base.lua
+
+modules\embeds_all.xml
+modules\embeds_forever.xml
+
+configPanel.lua
+AngleurForever.xml
+
+thanks\thanksTemplates.xml
+thanks\thanks.lua
+thanks\thanks.xml
+
+
+#@do-not-package@
+test\testTemplates.xml
+test\test.xml
+test\test.lua
+#@end-do-not-package@

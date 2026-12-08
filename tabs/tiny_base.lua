@@ -8,22 +8,59 @@ local colorBlu = CreateColor(0.61, 0.85, 0.92)
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local gameVersion = ang.gameVersion
 local retailTinyTab = ang.retail.tinyTab
 local mistsTinyTab = ang.mists.tinyTab
 local vanillaTinyTab = ang.vanilla.tinyTab
 
-
 function Angleur_SetTab3(self)
-    local gameVersion = Angleur_CheckVersion()
     if gameVersion == 1 then
         retailTinyTab:ExtraButtons(self)
     elseif gameVersion == 2 then
         mistsTinyTab:ExtraButtons(self)
-    elseif gameVersion == 3 then
+    -- RECHECK FOR FOREVER
+    elseif gameVersion == 3 or gameVersion == 4 then
         --nothing
         vanillaTinyTab:ExtraButtons(self)
     end
     
+    self.lootProtection.text:SetText(T["Loot Protection"])
+    --self.lootProtection.text:SetFontObject(SpellFont_Small)
+    self.lootProtection.text.tooltip = T["If checked, Angleur will STOP you from Re-Casting(after Reeling) while the Loot Window is open, " 
+    .. "preventing you from missing loot due to accidental spamming / high ping." .. "\n\nDisable for higher responsivity. Only recommend disabling if you have low ping."]
+    self.lootProtection.checkbox:SetScript("OnClick", function(self)
+        if InCombatLockdown() then
+            self:SetChecked(not self:GetChecked())
+            print(T["Can't change in combat."])
+            return
+        end
+        if self:GetChecked() then
+            Angleur_TinyOptions.lootProtectionEnabled = true
+            print(T["Loot Protection ON. Angleur will stop you from recasting while looting.(DEFAULT)"])
+        elseif self:GetChecked() == false then
+            Angleur_TinyOptions.lootProtectionEnabled = false
+            print(T["Loot Protection OFF. Angleur won't stop you from recasting while looting."])
+        end
+    end)
+    if Angleur_TinyOptions.lootProtectionEnabled == true then
+        self.lootProtection.checkbox:SetChecked(true)
+    end
+    local smallShieldIcon = self.lootProtection:CreateTexture("Angleur_LootProtection_SmallShieldIcon", "ARTWORK")
+    smallShieldIcon:SetPoint("LEFT", self.lootProtection.checkbox, "RIGHT", 4, 0)
+    smallShieldIcon:SetSize(20, 20)
+    smallShieldIcon:SetTexture("Interface/AddOns/Angleur/imagesClassic/spell_tailor_defenceup01")
+
+    local tabButton = self:GetParent()
+    local newTexture1 = tabButton:CreateTexture("Angleur_NewTexture1", "ARTWORK")
+    newTexture1:SetTexture("Interface/AddOns/Angleur/images/newfeature.png")
+    newTexture1:SetSize(64, 32)
+    newTexture1:SetPoint("BOTTOM", tabButton, "TOP", 5, -19)
+
+    local newTexture2 = self.lootProtection:CreateTexture("Angleur_NewTexture2", "ARTWORK")
+    newTexture2:SetTexture("Interface/AddOns/Angleur/images/newfeature.png")
+    newTexture2:SetSize(64, 32)
+    newTexture2:SetPoint("LEFT", smallShieldIcon, "RIGHT", 5, 0)
+
     self.dismount.text:SetText(T["Dismount With Key"])
     --self.dismount.text:SetFontObject(SpellFont_Small)
     self.dismount.text.tooltip = T["If checked, Angleur will make you " .. colorYello:WrapTextInColorCode("dismount ")
@@ -55,7 +92,7 @@ function Angleur_SetTab3(self)
     self.visualSize:SetupSlider(1, 20, Angleur_TinyOptions.visualScale*10, 1, colorYello:WrapTextInColorCode(T["Visual Size"]))
     self.visualSize:SetCallback(function(value, isUserInput)
         Angleur_TinyOptions.visualScale = value/10
-        Angleur_VisualReset(self.visualSize.buttonHolder, 0, 0)
+        Angleur.visual:Reset(self.visualSize.buttonHolder, 0, 0)
         Angleur.visual:SetScale(Angleur_TinyOptions.visualScale)
         Angleur.visual:Raise()
         --DevTools_Dump({Angleur.visual:GetPoint(1)})
@@ -138,7 +175,8 @@ function Angleur_SetTab3(self)
         retailTinyTab:SetDefaultsButtonScript(self)
     elseif gameVersion == 2 then
         mistsTinyTab:SetDefaultsButtonScript(self)
-    elseif gameVersion == 3 then
+    -- RECHECK FOR FOREVER
+    elseif gameVersion == 3 or gameVersion == 4 then
         vanillaTinyTab:SetDefaultsButtonScript(self)
     end
     
@@ -154,10 +192,9 @@ function Angleur_SetTab3(self)
     warningFrame.yesButton:SetText(colorYello:WrapTextInColorCode(T["Yes"]))
     warningFrame.yesButton:SetScript("OnClick", function()
         warningFrame:Hide()
-        AngleurTutorial.part = 1
         print(T["First install tutorial restarting."])
         Angleur_BetaPrint(debugChannel, AngleurTutorial.part)
-        Angleur_FirstInstall()
+        Angleur_FirstInstall_RedoTutorial()
     end)
     warningFrame.noButton:SetText(colorYello:WrapTextInColorCode(T["No"]))
     warningFrame.noButton:SetScript("OnClick", function()
