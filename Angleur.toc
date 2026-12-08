@@ -58,6 +58,7 @@ tabs\tiny_base.lua
 modules\embeds_all.xml
 modules\embeds_retail.xml
 
+configPanel.lua
 Angleur.xml
 
 thanks\thanksTemplates.xml

@@ -3,6 +3,7 @@ local T = Angleur_Translate
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 
 local logicVars = ang.logicVars
 
@@ -156,6 +157,7 @@ local function checkMounted()
     return false
 end
 local fishingSpellTable = AngleurVanillaForever_FishingSpellTable
+local firstCast = true
 function Angleur_LogicVariableHandler(self, event, unit, ...)
     if ang.addonLoaded == false then return end
     local arg4, arg5, arg6 = ...
@@ -188,13 +190,13 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
     elseif event == "UNIT_SPELLCAST_SENT" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg6) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg5) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
 
@@ -210,11 +212,18 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         -- Always force temp-set arc to 2 when channeling on Forever(considering it for Retail later, and for Classic waaay later)
         Angleur_TempCVarHandler:Set("SoftTargetInteractArc")
         Angleur_RecastReminder_Start(arg5)
+        -- _________TEMPORARY_________
+        if firstCast then
+            firstCast = false
+            Angleur_FixGamePadAutoLoot()
+        end
+        -- ___________________________
+        
     elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_FAILED_QUIET" then
         if unit ~= "player" then return end
         if not CheckTable(fishingSpellTable, arg5) then return end
         midFishing = false
-        EventRegistry:TriggerEvent("Angleur_StopFishing")
+        pr:TriggerEvent("Angleur_StopFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" and unit == "player" then
@@ -228,21 +237,21 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         Angleur_TempCVarHandler:Release("SoftTargetInteractArc")
         if isChosenKeyDown() == false then
             midFishing = false
-            EventRegistry:TriggerEvent("Angleur_StopFishing")
+            pr:TriggerEvent("Angleur_StopFishing")
             -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
             Angleur_ActionHandler(Angleur)
         else
             Angleur_PoolDelayer(1, 0, 0.2, angleurDelayers, function()
                 if isChosenKeyDown() == false then
                     midFishing = false
-                    EventRegistry:TriggerEvent("Angleur_StopFishing")
+                    pr:TriggerEvent("Angleur_StopFishing")
                     -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                     Angleur_ActionHandler(Angleur)
                     return true
                 end
             end, function()
                 midFishing = false
-                EventRegistry:TriggerEvent("Angleur_StopFishing")
+                pr:TriggerEvent("Angleur_StopFishing")
                 -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                 Angleur_ActionHandler(Angleur)
             end)
@@ -276,14 +285,14 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         AngleurClassic_CheckFishingPoleEquipped()
         -- Also call BaitEnchant() on equipment changed in case the player has multiple fishing rods
         -- Because "UNIT_INVENTORY_CHANGED" won't always trigger when you swap rods
-        Angleur_BaitEnchant()
+        AngleurItems_CheckBaitEnchant()
     elseif event == "UNIT_AURA" and unit == "player" then
         --Angleur_Auras()
         Angleur_ExtraItems_Auras()
         -- Call |ActionHandler| right after auras update to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
     elseif event == "UNIT_INVENTORY_CHANGED" and unit == "player" then
-        Angleur_BaitEnchant()
+        AngleurItems_CheckBaitEnchant()
     end
 end
 local logicVarFrame = CreateFrame("Frame")
@@ -311,33 +320,14 @@ logicVarFrame:SetScript("OnEvent", Angleur_LogicVariableHandler)
 
 --***********[~]**********
 
-local baitApplied = false
-local baitEnchantIDTable = {
-    263,
-    264,
-    265,
-    266,
-    3868,
-    4225
-}
-function Angleur_BaitEnchant()
-    local _, _, _, enchantID = GetWeaponEnchantInfo()
-    local enchantID = Angleur_ScrubSecret(enchantID)
-    if enchantID then
-        if CheckTable(baitEnchantIDTable, enchantID) then
-            baitApplied = true
-        else
-            baitApplied = false
-        end
-    else
-        baitApplied = false
-    end
-end
 --***********[~]**********
+
+
+
 --**Decides which action to perform**
 --***********[~]**********
 -- action = "cast" | "recast" | "reel" | "clear" | "raft" | "oversized" | "crate" | "randomCrate" | "extraToy" | "extraItem"
-local function performAction(self, assignKey, action, oobIcon, gPad)
+local function performAction(self, assignKey, action, extraArgsTable, gPad)
     if action == "cast" then
         SetOverrideBindingSpell_Custom(self, true, assignKey, PROFESSIONS_FISHING)
         self.visual.texture:SetTexture("Interface/AddOns/Angleur/imagesClassic/UI_Profession_Fishing")
@@ -357,10 +347,11 @@ local function performAction(self, assignKey, action, oobIcon, gPad)
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
         self.toyButton:SetAttribute("macrotext", "")
         self.visual.texture:SetTexture("Interface/AddOns/Angleur/imagesClassic/spell_tailor_defenceup01")
+    -- action: "bait" REQUIRES extraArgsTable with 'name' and 'icon' fields
     elseif action == "bait" then
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
-        self.toyButton:SetAttribute("macrotext", "/cast " .. angleurItems.selectedBaitTable.name .. "\n/use 16")
-        self.visual.texture:SetTexture(angleurItems.selectedBaitTable.icon)
+        self.toyButton:SetAttribute("macrotext", "/cast " .. extraArgsTable.name .. "\n/use 16")
+        self.visual.texture:SetTexture(extraArgsTable.icon)
     elseif action == "raft" then
         SetOverrideBindingClick_Custom(self, true, assignKey, "Angleur_ToyButton")
         self.toyButton:SetAttribute("macrotext", "/cast " .. angleurToys.selectedRaftTable.name)
@@ -368,9 +359,7 @@ local function performAction(self, assignKey, action, oobIcon, gPad)
     elseif action == "extraItem" then
         -- already handled within the other function
     end
-    if oobIcon then
-        self.visual.texture:SetTexture("Interface/ICONS/Achievement_BG_returnXflags_def_WSG.blp")
-    end
+
     if gPad then
         Angleur_SetCursorForGamePad(true)
     end
@@ -405,7 +394,7 @@ function Angleur_ActionHandler(self)
     ClearOverrideBindings(self)
 
     local action
-    local oobIcon = false
+    local extraArgsTable = {}
     local gPad = false
     if UnitIsDeadOrGhost("player") then
         action = "clear"
@@ -431,27 +420,30 @@ function Angleur_ActionHandler(self)
 
     if mounted and Angleur_TinyOptions.allowDismount == false then
         action =  "clear"
-        performAction(self, assignKey, action, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
     
-    local baitCount = Angleur_ScrubSecret(C_Item.GetItemCount(AngleurConfig.chosenBait.itemID))
-    local baitReady = angleurItems.selectedBaitTable.hasItem == true and AngleurConfig.baitEnabled and angleurItems.selectedBaitTable.loaded and baitApplied == false and baitCount and baitCount > 0
-    if baitReady then
-        action = "bait"
-        performAction(self, assignKey, action, oobIcon, gPad)
-        return
+    if AngleurConfig.baitEnabled and AngleurItems.baitApplied == false then
+        local baitName, baitIcon = AngleurItems_GetBestApplicableBait()
+        if baitName then
+            extraArgsTable.name = baitName
+            extraArgsTable.icon = baitIcon
+            action = "bait"
+            performAction(self, assignKey, action, extraArgsTable, gPad)
+            return
+        end
     end
 
     if Angleur_ActionHandler_ExtraItems(self, assignKey) then
         -- HANDLED WITHIN THE FUNCTION
         action =  "extraItems"
-        performAction(self, assignKey, action, oobIcon, gPad)
+        performAction(self, assignKey, action, extraArgsTable, gPad)
         return
     end
     
     action = "cast"
-    performAction(self, assignKey, action, oobIcon, gPad)
+    performAction(self, assignKey, action, extraArgsTable, gPad)
 end
 
 local cursorControlEnabled = false
@@ -484,7 +476,7 @@ function Angleur_SetSleep()
         if AngleurConfig.ultraFocusAudioEnabled == true then
             Angleur_TempCVarHandler:Release("Sound_EnableSoundWhenGameIsInBG")
         end
-        EventRegistry:TriggerEvent("Angleur_Sleep")
+        pr:TriggerEvent("Angleur_Sleep")
     elseif AngleurCharacter.sleeping == false then
         Angleur.visual.texture:SetDesaturated(false)
         Angleur.configPanel.tab1:DesaturateHierarchy(0)
@@ -495,7 +487,32 @@ function Angleur_SetSleep()
         if AngleurConfig.ultraFocusAudioEnabled == true and AngleurAudio.checkboxes.toggleBG == true then
             Angleur_TempCVarHandler:Set("Sound_EnableSoundWhenGameIsInBG")
         end
-        EventRegistry:TriggerEvent("Angleur_Wake")
+        pr:TriggerEvent("Angleur_Wake")
     end
     Angleur_SetMinimapSleep()
+end
+
+
+-- _________________________________ TEMPORARY _________________________________
+-- This is a temporary solution until Blizzard fixes the CVar autoLoot 
+-- for gamepad use. The issue is that even when autoLoot is turned on,
+-- and the console variable set to "1", GamePadUI mode still doesn't autoloot
+-- The fact that this API Call: "C_AutoLoot.SetUseAutoLootToggle(true)"
+-- fixes the gamepad not respecting the CVar setting,  
+-- was pointed out to me on github by author: ulmanau  - Thank you.
+-- their github: https://github.com/ulmanau
+
+-- Potential cause for the bug:
+-- Interestingly enough, when the autoLootDefault cVar is set to "0",
+-- aka autoloot turned off, gamepad seems to auto loot. 
+-- So we might have an opposites day situation here.
+-- Or it might be the fact that when the gamepad is enabled, the "AutoLoot Key"
+-- (the modifier key) is perceived as being held, somehow. Curious.
+-- _____________________________________________________________________________
+function Angleur_FixGamePadAutoLoot()
+    if C_GamePad.IsEnabled() == false or IsUsingGamepad() == false then return end
+    local cVar = GetCVar("autoLootDefault")
+    if cVar == "0" then return end
+    C_AutoLoot.SetUseAutoLootToggle(true)
+    if not Angleur_TinyOptions.loginDisabled then print("Angleur: First cast, GamePad AutoLoot fixed") end
 end

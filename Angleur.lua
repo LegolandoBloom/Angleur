@@ -3,6 +3,7 @@ local T = Angleur_Translate
 
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
+local pr = ang.pr
 local retail = ang.retail
 
 local logicVars = ang.logicVars
@@ -157,7 +158,7 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
                     iceFishing = true
                 elseif string.match(arg4, "%-35591%-") then
                     midFishing = true
-                    EventRegistry:TriggerEvent("Angleur_StartFishing")
+                    pr:TriggerEvent("Angleur_StartFishing")
                 end
             end
             local compressedOcean = string.gsub(arg4, "%-0%-4211%-870%-18037-", "")
@@ -179,7 +180,7 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" and unit == "player" then
         if not CheckTable(fishingSpellTable, arg5) and not CheckTable(fishingSpellTable_MoP, arg5) then return end
         midFishing = true
-        EventRegistry:TriggerEvent("Angleur_StartFishing")
+        pr:TriggerEvent("Angleur_StartFishing")
         -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
         Angleur_ActionHandler(Angleur)
         --__________________________________________________________________________________________________________________________________
@@ -208,21 +209,21 @@ function Angleur_LogicVariableHandler(self, event, unit, ...)
         if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Release("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
         if isChosenKeyDown() == false then
             midFishing = false
-            EventRegistry:TriggerEvent("Angleur_StopFishing")
+            pr:TriggerEvent("Angleur_StopFishing")
             -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
             Angleur_ActionHandler(Angleur)
         else
             Angleur_PoolDelayer(1, 0, 0.2, angleurDelayers, function()
                 if isChosenKeyDown() == false then
                     midFishing = false
-                    EventRegistry:TriggerEvent("Angleur_StopFishing")
+                    pr:TriggerEvent("Angleur_StopFishing")
                     -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                     Angleur_ActionHandler(Angleur)
                     return true
                 end
             end, function()
                 midFishing = false
-                EventRegistry:TriggerEvent("Angleur_StopFishing")
+                pr:TriggerEvent("Angleur_StopFishing")
                 -- Call |ActionHandler| right after "midFishing" changes to override the regular onUpdate threshold for SNAPPY CASTING right after
                 Angleur_ActionHandler(Angleur)
             end)
@@ -591,7 +592,7 @@ function Angleur_SetSleep()
             Angleur_TempCVarHandler:Release("Sound_EnableSoundWhenGameIsInBG")
         end
         Angleur_FishingForAttentionAura()
-        EventRegistry:TriggerEvent("Angleur_Sleep")
+        pr:TriggerEvent("Angleur_Sleep")
     elseif AngleurCharacter.sleeping == false then
         Angleur.visual.texture:SetDesaturated(false)
         Angleur.configPanel.tab1:DesaturateHierarchy(0)
@@ -606,7 +607,7 @@ function Angleur_SetSleep()
         if ang.loadedPlugins.undang then
             AngleurUnderlight_AngleurWakeUpPing()
         end
-        EventRegistry:TriggerEvent("Angleur_Wake")
+        pr:TriggerEvent("Angleur_Wake")
     end
     Angleur_SetMinimapSleep()
 end

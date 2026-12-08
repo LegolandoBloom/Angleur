@@ -24,33 +24,6 @@ local function DropDown_CreateTitle(self, titleText)
     UIDropDownMenu_AddButton(info)
 end
 
-local function BaitDropDownOnClick(self)
-    UIDropDownMenu_SetSelectedID(Angleur.configPanel.tab1.contents.baitEnable.dropDown, self:GetID())
-    AngleurConfig.chosenBait.dropDownID = self:GetID()
-    --AngleurConfig.chosenBait.name = angleurItems.ownedBait[self:GetID()].name --> Changed into the below for localisation
-    AngleurConfig.chosenBait.itemID = angleurItems.ownedBait[self:GetID()].itemID
-    Angleur_SetSelectedItem(angleurItems.selectedBaitTable, angleurItems.ownedBait, AngleurConfig.chosenBait.itemID)
-end
-
-local baitTitleSet = false
-local function InitializeDropDownBait(self, level)
-    if not baitTitleSet then
-        DropDown_CreateTitle(self, T["Bait"])
-        baitTitleSet = true
-        return
-    end
-    Angleur_CheckOwnedItems(angleurItems.selectedBaitTable, angleurItems.ownedBait, angleurItems.baitPossibilities)
-    Angleur_SetSelectedItem(angleurItems.selectedBaitTable, angleurItems.ownedBait, AngleurConfig.chosenBait.itemID)
-    --Contents
-    for i, bait in pairs(angleurItems.ownedBait) do
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = bait.name
-        info.value = bait.name
-        info.func = BaitDropDownOnClick
-        UIDropDownMenu_AddButton(info)
-    end
-    UIDropDownMenu_SetSelectedID(Angleur.configPanel.tab1.contents.baitEnable.dropDown, angleurItems.selectedBaitTable.dropDownID)
-end
 
 
 local function RaftDropDownOnClick(self)
@@ -92,17 +65,12 @@ function mistsStandardTab:ExtraButtons(tab1contents)
             tab1contents.baitEnable.dropDown:Hide()
         end
     end)
-
-    UIDropDownMenu_Initialize(tab1contents.baitEnable.dropDown, InitializeDropDownBait)
-    UIDropDownMenu_SetWidth(tab1contents.baitEnable.dropDown, 100)
-    UIDropDownMenu_SetButtonWidth(tab1contents.baitEnable.dropDown, 124)
-    UIDropDownMenu_SetSelectedID(tab1contents.baitEnable.dropDown, 1)
-    UIDropDownMenu_JustifyText(tab1contents.baitEnable.dropDown, "LEFT")
     if AngleurConfig.baitEnabled == true then
         tab1contents.baitEnable.checkbox:SetChecked(true)
-        tab1contents.baitEnable.dropDown:Show()
     end
-    DropDown_CreateTitle(tab1contents.baitEnable.dropDown, T["Bait"])
+    -- __ BAIT DD __
+
+    AngleurItems_SetupBaitDropdown(tab1contents.baitEnable)
     
     local colorRed = CreateColor(1, 0, 0)
     local colorPurple = CreateColor(0.64, 0.3, 0.71)

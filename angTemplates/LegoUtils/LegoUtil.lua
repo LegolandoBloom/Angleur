@@ -1,4 +1,4 @@
-local version = 1.1
+local version = 1.2
 if LegolandoUtil and LegolandoUtil.currentVersion and LegolandoUtil.currentVersion >= version then 
     return
 end
@@ -153,6 +153,11 @@ function LU.SimplifyFloat(number, desiredDecimalPlaces)
 end
 
 
+function LU.RaiseError(message)
+    if not message then return end
+    geterrorhandler()(message)
+end
+
 function LU.TableToString(tbl)
     local tableToString = ""
     for i, v in pairs(tbl) do
@@ -160,4 +165,13 @@ function LU.TableToString(tbl)
         tableToString = tableToString .. "  " .. element
     end
     return tableToString
+end
+
+function LU.ScanTablesInsideTableForFieldValue_AndReturnFoundInnerTable(outerTable, field, value)
+    for i, innerTable in pairs(outerTable) do
+        if innerTable[field] and innerTable[field] == value then
+            return true, innerTable
+        end
+    end
+    return false
 end

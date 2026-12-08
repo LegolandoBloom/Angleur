@@ -13,7 +13,7 @@ local MANUAL_TIMEOUT = 4
 -- Decided NOT to start protection after "Angleur_StopFishing", because we can't tell if it was stopped due to looting or not
 -- This might cause a tiny period where loot is unprotected, but it is much worse to cause unwanted delays for non-loot cases 
 --              _________________________________________________________________________________________
---              EventRegistry:RegisterCallback("Angleur_StopFishing", function() end) --> DECIDED AGAINST
+--              pr:RegisterCallback("Angleur_StopFishing", function() end) --> DECIDED AGAINST
 --                                    Instead we start on "LOOT_OPENED" or "LOOT READY"
 -- __________________________________________________________________________________________________________________________
 

@@ -59,42 +59,17 @@
                     </PreClick>
                 </Scripts>
             </Button>
-            <Frame name="$parent_ConfigPanel" parentKey="configPanel" toplevel="true" clampedToScreen="true" FrameStrata="MEDIUM" inherits="BasicFrameTemplateWithInset" hidden="true">
+            <Frame name="$parent_ConfigPanel" parentKey="configPanel" mixin="Angleur_ConfigPanelMixin" toplevel="true" clampedToScreen="true" FrameStrata="MEDIUM" inherits="BasicFrameTemplateWithInset" hidden="true">
                 <Size x="300" y="430"/>
                 <Anchors>
                     <Anchor point="CENTER" relativeTo="UIParent" relativePoint="LEFT" x="500" y="100"/>
                 </Anchors>
                 <Scripts>
-                    <OnLoad>
-                        tinsert(UISpecialFrames, self:GetName())
-                        self.TitleText:SetText(Angleur_Translate["Angleur Configuration"])
-                        self.wakeUpButton.text:SetText(Angleur_Translate["Wake!"])
-                        self:SetMovable(true)
-                        self:RegisterForDrag("LeftButton")
-                    </OnLoad>
-                    <OnMouseDown>
-                        self:Raise()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnMouseDown>
-                    <OnDragStart>
-                        self:StartMoving()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnDragStart>
-                    <OnDragStop>
-                        self:StopMovingOrSizing()
-                        if Angleur.visual:IsShown() then
-                            Angleur.visual:Raise()
-                        end
-                    </OnDragStop>
-                    <OnShow>
-                        if AngleurCharacter.sleeping == true then
-                            self.wakeUpButton:Show()
-                        end
-                    </OnShow>
+                    <OnLoad method="OnLoad"/>
+                    <OnMouseDown method="OnMouseDown"/>
+                    <OnDragStart method="OnDragStart"/>
+                    <OnDragStop method="OnDragStop"/>
+                    <OnShow method="OnShow"/>
                 </Scripts>
                 <Layers>
                     <Layer level="OVERLAY">
@@ -133,13 +108,6 @@
                                         <Anchors>
                                             <Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="21" y="-38"/>
                                         </Anchors>
-                                        <Frames>
-                                            <Frame name="$parent_DropDown" parentKey="dropDown" inherits="UIDropDownMenuTemplate" hidden="true">
-                                                <Anchors>
-                                                    <Anchor point="LEFT" relativeTo="$parent_Checkbox" relativePoint="RIGHT"/>
-                                                </Anchors>
-                                            </Frame>
-                                        </Frames>
                                     </Frame>
                                     <Frame name="$parent_RaftCheckBox" parentKey="raftEnable" inherits="CheckboxFrameTemplate_Angleur">
                                         <Anchors>

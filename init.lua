@@ -7,6 +7,15 @@ local colorGreen = CreateColor(0, 1, 0)
 -- 'ang' is the angleur namespace
 local addonName, ang = ...
 
+ang.pr = CreateFromMixins(CallbackRegistryMixin)
+ang.pr:OnLoad()
+ang.pr:SetUndefinedEventsAllowed(true)
+local pr = ang.pr
+
+function Angleur_SharePrivateRegistryWithPlugins()
+    return ang.pr
+end
+
 ang.logicVars = {}
 ang.retail = {}
 ang.mists = {}
@@ -63,8 +72,9 @@ function Init_AngleurSavedVariables()
     if AngleurConfig.chosenCrateBobber == nil then
         AngleurConfig.chosenCrateBobber = {toyID = 0, name = 0, dropDownID = 0}
     end
-    if AngleurConfig.chosenBait == nil then
-        AngleurConfig.chosenBait = {itemID = 0, name = 0, dropDownID = 0}
+    -- chosenBait = 0 --> no bait 
+    if AngleurConfig.chosenBaitID == nil then
+        AngleurConfig.chosenBaitID = 0
     end
     if AngleurConfig.doubleClickChosenID == nil then
         AngleurConfig.doubleClickChosenID = 2
@@ -383,7 +393,7 @@ function Angleur_CheckVersion()
             return 4
         end
         -- _____________________________________
-    elseif WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC or WOW_PROJECT_ID == 19 then
+    elseif WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC or WOW_PROJECT_ID == 19 then
         return 2
     elseif WOW_PROJECT_ID == WOW_PROJECT_CLASSIC or WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC then
         return 3
@@ -610,7 +620,7 @@ local function _load_forever()
     if ang.gameVersion ~= 4 then return end
     -- Order: LoadItems & BaitEnchant back-to-back
     Angleur_LoadItems()
-    Angleur_BaitEnchant()
+    AngleurItems_CheckBaitEnchant()
 end
 
 -- |FOREVER Bobber Scanner Removal|
@@ -620,7 +630,7 @@ local function _load_not_forever_or_retail()
     Angleur_BobberScanner_HandleGamepad(false, T["Angleur Bobber Scanner: Gamepad Detected! Cast fishing once to trigger cursor mode, then place it in the indicated box."])
     -- Order: LoadItems & BaitEnchant back-to-back
     Angleur_LoadItems()
-    Angleur_BaitEnchant()
+    AngleurItems_CheckBaitEnchant()
 end
 
 local function _load_retail()
@@ -832,6 +842,10 @@ function Angleur_EventLoader(self, event, unit, ...)
         Angleur_Unload()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ClearOverrideBindings(self)
+        Angleur_TempCVarHandler:Release("autoLootDefault")
+        if Angleur_TinyOptions.turnOffSoftInteract then Angleur_TempCVarHandler:Release("SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractRangeIsHard") end
+        if ang.gameVersion == 4 then Angleur_TempCVarHandler:Release("SoftTargetInteractArc") end
+        Angleur_TempCVars_ToggleUltraFocusAudio(false, "Cast/Reel")
         if ang.gameVersion == 1 or ang.gameVersion == 2 then
             Angleur_ToyBoxOverlay_Deactivate()
         end

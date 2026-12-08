@@ -2,6 +2,10 @@ local T = Angleur_Translate
 local debugChannel = 8
 local colorDebug = CreateColor(0.2, 0.21, 0.54) -- void blue
 
+local addonName, ang = ...
+local pr = ang.pr
+
+
 local IMMOLATION_AURA_SPELLID = 258920 -- for testing
 local PATIENT_SPELLID1 =  1269521 -- ActualID: 1269521
 local PATIENT_SPELLID2 = 1235378 -- Actual ID: 1235378
@@ -67,10 +71,10 @@ secureActionButton:SetScript("PostClick", function()
     anim:Show()
 end)
 
-EventRegistry:RegisterCallback("Angleur_Sleep", function()
+pr:RegisterCallback("Angleur_Sleep", function()
     override_Release()
 end)
-EventRegistry:RegisterCallback("Angleur_Wake", function()
+pr:RegisterCallback("Angleur_Wake", function()
     override_Set()
 end)
 --_________________________________________________________________________________________________________
