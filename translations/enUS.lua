@@ -949,3 +949,15 @@ T["Show Bobber Icon"] = "Show Bobber Icon"
 T["When checked, Angleur will enable the fish hook icon above your bobber."] = "When checked, Angleur will enable the fish hook icon above your bobber."
 T["Fish hook icon above bobber disabled."] = "Fish hook icon above bobber disabled."
 T["Fish hook icon above bobber will be shown."] = "Fish hook icon above bobber will be shown."
+
+
+
+-- Improvements to bait
+T["Choose Bait"] = "Choose Bait"
+
+T["Angleur: No applicable bait items found in your inventory." 
+.. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
+.. "You can find the discord link to the bottom right of the Config Panel."] = colorBlu:WrapTextInColorCode("Angleur: ") .. "No applicable bait items found in your inventory." 
+.. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
+.. "You can find the " .. colorPurple:WrapTextInColorCode("discord link ") .. "to the bottom right of the " 
+.. colorYello:WrapTextInColorCode("Config Panel.")

@@ -39,7 +39,16 @@ function L_IDWL.SetupItemDDWithLoader(possibilityTable, dropdownSetupTable, debu
                 savedVarTable[reference] = itemID
             end
         end
-        local onClickCallback = dropdownSetupTable.onClickCallback
+        local emptyMessage = dropdownSetupTable.emptyMessage
+        local onClickAdditionalCallback = dropdownSetupTable.onClickAdditionalCallback
+        local onClickCallback = function(self, button, down)
+            if emptyMessage and down and button == "LeftButton" then
+                if next(DD_ElementTable) == nil then 
+                    print(emptyMessage)
+                end 
+            end
+            if onClickAdditionalCallback then onClickAdditionalCallback() end
+        end
         itemDDWithLoader = LUI.SetupGenericBlizzMenuDropdown(frameParent, savedVarTable, reference, title, defaultText, DD_ElementTable, isSelectedCallback, setSelectedCallback, onClickCallback, true)
         -- Need to save these here too to use in :GetBestUsableItem() later
         itemDDWithLoader.savedVarTable = savedVarTable

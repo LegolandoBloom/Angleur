@@ -68,11 +68,14 @@ function AngleurItems_SetupBaitDropdown(parent)
         frameParent = parent,
         savedVarTable = AngleurConfig,
         reference = "chosenBaitID",
-        title = "Bait",
-        defaultText = "bait improvement test",
+        title = T["Bait"],
+        defaultText = T["Choose Bait"],
         isSelectedCallback = nil,
         setSelectedCallback = nil,
-        onClickCallback = nil,
+        onClickAdditionalCallback = nil,
+        emptyMessage = T["Angleur: No applicable bait items found in your inventory." 
+        .. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
+        .. "You can find the discord link to the bottom right of the Config Panel."]
     }
     itemDDWithLoader = L_IDWL.SetupItemDDWithLoader(baitPossibilities, dropDownSetupTable)
     parent.dropDown = itemDDWithLoader
