@@ -791,6 +791,11 @@ function Angleur_EventLoader(self, event, unit, ...)
         --Check if the Plugins of Angleur have loaded
         ang.loadedPlugins.undang = C_AddOns.IsAddOnLoaded("Angleur_Underlight")
         ang.loadedPlugins.niche = C_AddOns.IsAddOnLoaded("Angleur_NicheOptions")
+        -- Angleur_Niche_Recently_Updated -> Global to check whether user has the new Niche Options, if not ask them to update. 
+        if not Angleur_Niche_Recently_Updated then
+            ang.loadedPlugins.niche = false
+            print(T["Angleur: Angleur_NicheOptions is NOT up to date. Please update it do the latest version if you want to use the plugin."])
+        end
 
         -- Check if clashing addons have loaded
         ang.otherAddons.opie = C_AddOns.IsAddOnLoaded("OPie")
