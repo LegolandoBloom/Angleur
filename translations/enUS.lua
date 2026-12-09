@@ -961,3 +961,10 @@ T["Angleur: No applicable bait items found in your inventory."
 .. "\nIf you DO have bait, and are still getting this message, please contact the developer. " 
 .. "You can find the " .. colorPurple:WrapTextInColorCode("discord link ") .. "to the bottom right of the " 
 .. colorYello:WrapTextInColorCode("Config Panel.")
+
+
+
+
+-- TEMPORARY - Remove later
+T["Angleur: Angleur_NicheOptions is NOT up to date. Please update it do the latest version if you want to use the plugin."] = colorBlu:WrapTextInColorCode("Angleur: ") .. "your "
+.. colorYello:WrapTextInColorCode("Angleur_NicheOptions ") .. "is " .. colorRed:WrapTextInColorCode("NOT ") .. "up to date. Please update it do the latest version if you want to use the plugin."
